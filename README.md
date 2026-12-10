@@ -2,7 +2,7 @@
 
 Engineering calculator for Level of Service following Indo-HCM 2017 (CSIR-CRRI) only.
 
-Status: **Chapter 6 (Signalized Intersections): Steps A-F approved; Step G (PDF and Excel reports) built, awaiting the final Chapter 6 review.** No other chapter is started.
+Status: **Chapter 6 (Signalized Intersections): Steps A-G signed off. Chapter 8 (Unsignalized Intersections): Steps A-G complete** (reference data, engine, worked-example validation, page, trace, charts, reports). Chapters 2-5, 7, 9 and 10 are not started.
 
 ## Layout
 - `src/indo_hcm/core/sources.py`: `SourceRef` (chapter, section, item, printed page, PDF page).
@@ -22,12 +22,21 @@ Status: **Chapter 6 (Signalized Intersections): Steps A-F approved; Step G (PDF 
 - `tests/refdata/`: value, transcription, structure, source, errata and cross-consistency tests.
 - `docs/VERIFICATION_ch06.md` and `docs/evidence/`: verification log with page-image crops.
 
+### Chapter 8 (kept apart from Chapter 6)
+- `src/indo_hcm/refdata/ch08_unsignalized.py`, `ch08_errata.py` (E8-01 to E8-28), `ch08_registry.py`.
+- `src/indo_hcm/engine/facilities/unsignalized/`: policy (S8-1 to S8-14), inputs and validation, calculate (C1-C12), outputs. See `docs/ENGINE_ch08.md`.
+- `src/indo_hcm/services/unsignalized.py` (form, settings, check/calculate/save, history, trace presentation, chart data), `examples_ch08.py` (Examples 8.6.1 and 8.6.2 presets), `report_ch08.py` (PDF/Excel, files `indo_hcm_ch8_analysis_*`).
+- `src/indo_hcm/reports/model_ch08.py` and the Chapter 8 figures in `reports/charts.py`.
+- `src/indo_hcm/app/pages/08_Unsignalized_Intersections.py`.
+- Tests: `tests/refdata/test_ch08_*`, `tests/facilities/unsignalized/` (engine, inputs/policy, `test_ch08_manual_examples.py`), `tests/services/test_unsignalized_service.py`, `tests/reports/test_reports_ch08.py`, `tests/app/test_unsignalized_page.py`, `tests/architecture/test_chapter_isolation.py`.
+- `docs/VERIFICATION_ch08.md`, `docs/evidence/ch08/`, `docs/DECISIONS_ch08.md`.
+
 ## Run the app
 ```
 python -m pip install -e ".[app]"        # Streamlit, Plotly, ReportLab, OpenPyXL, kaleido
 streamlit run src/indo_hcm/app/Home.py
 ```
-Then open http://localhost:8501 and choose "Chapter 6: Signalized Intersections". Saved analyses go to
+Then open http://localhost:8501 and choose "Chapter 6: Signalized Intersections" or "Chapter 8: Unsignalized Intersections". Saved analyses go to
 `data/indo_hcm.db` under the folder you start from; set `INDO_HCM_DB=/path/file.db` to use another file.
 
 ## Run the tests

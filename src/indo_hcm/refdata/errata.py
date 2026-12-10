@@ -218,6 +218,56 @@ CH6_ERRATA: tuple[Erratum, ...] = (
         ("Eq 6.12", "Eq 6.13", "Eq 6.14"),
         found_in="step-B engine",
     ),
+    # Found during the worked-example validation (Step D)
+    Erratum(
+        "E6-19", "Example 1 WB: fbb printed 0.903 (cut off) and SF from it, but capacity from the unrounded SF",
+        "Eq. 6.4 with nB = 45 gives fbb = 0.90357, which rounds to 0.904; Table 6.11 prints 0.903 (cut off, "
+        "not rounded) and SF = 4551 = 7 x 720 x 0.903. With the unrounded factor SF = 4554. The printed WB "
+        "capacity 895 matches 4554 (4554 x 22/112 = 894.5) and not 4551 (893.9).",
+        (ch6("Table 6.11", 18, section="6.10.1"),),
+        "printing",
+        "The engine does not round intermediate values. The Example 1 test expects 4554 and records the printed 4551.",
+        ("Eq 6.3",),
+        found_in="step-D validation",
+    ),
+    Erratum(
+        "E6-20", "Example 2: exclusive right-turn lanes 'Present' on SB and NB, yet fbr is applied",
+        "Table 6.13 gives 'Presence/absence of exclusive lanes for an exclusive right phase: Present' for SB and "
+        "NB, but Table 6.15 applies fbr = 0.762 to both through groups. Table 6.6 sets fbr = 1 when an exclusive "
+        "right turning lane is present.",
+        (ch6("Table 6.13", 20, section="6.10.2"), ch6("Table 6.15", 21, section="6.10.2"),
+         ch6("Table 6.6", 12, section="6.6")),
+        "inconsistency",
+        "The Example 2 test reproduces the printed fbr by entering an exclusive right-turn phase without an "
+        "exclusive right-turn lane, and records the conflict.",
+        ("R6-11b", "Eq 6.5"),
+        found_in="step-D validation",
+    ),
+    Erratum(
+        "E6-21", "Example 2: three degree-of-saturation values differ from v/c in the third decimal",
+        "With the volumes and capacities the example used, v/c is EB 0.840, NB 0.650 and NB right turn 0.655; "
+        "Table 6.16 prints 0.839, 0.649 and 0.657. The other three X values agree. The printed delays and LOS "
+        "are unaffected at printed precision.",
+        (ch6("Table 6.16", 22, section="6.10.2"),),
+        "printing",
+        "The engine computes X = v/c (Eq. 6.7). The test records the printed values next to the computed ones.",
+        ("Eq 6.7",),
+        found_in="step-D validation",
+    ),
+    Erratum(
+        "E6-22", "Labels in the worked-example tables",
+        "Tables 6.11 and 6.15 give the saturation-flow unit as PCU/hour/m (it is PCU/h, Eq. 6.3); Tables 6.12 "
+        "and 6.16 label movement-group delays as 'Approach delay (Ref. Equation 6.15)' (Example 2 prints SB "
+        "through and SB right turn separately); Example 2 text cites 'Section 6.9.1' for the capacity model; "
+        "Table 6.9 gives a surge ratio 1.15 for SB where only the anticipation effect is present, a case in which "
+        "Table 6.5 uses no surge ratio.",
+        (ch6("Table 6.11", 18, section="6.10.1"), ch6("Table 6.15", 21, section="6.10.2"),
+         ch6("Table 6.12", 19, section="6.10.1"), ch6("Table 6.16", 22, section="6.10.2"),
+         ch6("Table 6.9", 17, section="6.10.1")),
+        "printing",
+        "None needed; the software labels group delay (Eq. 6.9) and approach delay (Eq. 6.15) separately.",
+        found_in="step-D validation",
+    ),
 )
 
 

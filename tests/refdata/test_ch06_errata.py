@@ -56,6 +56,12 @@ def test_data_is_stored_as_printed_not_corrected():
 
 
 def test_step_b_errata_marked():
-    later = [e for e in CH6_ERRATA][17:]
+    later = [e for e in CH6_ERRATA][17:18]
     assert [e.id for e in later] == ["E6-18"]
     assert all(e.found_in == "step-B engine" for e in later)
+
+
+def test_step_d_errata_marked():
+    later = [e for e in CH6_ERRATA][18:]
+    assert [e.id for e in later] == ["E6-19", "E6-20", "E6-21", "E6-22"]
+    assert all(e.found_in == "step-D validation" for e in later)

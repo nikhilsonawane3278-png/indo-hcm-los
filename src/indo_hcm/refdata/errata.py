@@ -203,6 +203,21 @@ CH6_ERRATA: tuple[Erratum, ...] = (
         ("R6-03",),
         found_in="step-A recheck",
     ),
+    # Found while building the engine (Step B)
+    Erratum(
+        "E6-18", "Eq. 6.14 as printed gives u < 0 (negative d3) whenever t = T and X < 1",
+        "Eq. 6.14 prints u = 1 - cT/(Qb[1 - min(1,X)]) for t >= T. Eq. 6.13 gives t = T only when "
+        "Qb >= cSI T [1 - min(1,X)]; with that, cT/(Qb[1 - min(1,X)]) exceeds 1 except when "
+        "Qb[1 - min(1,X)] >= cT, so u is negative and Eq. 6.12 returns a negative initial-queue delay. "
+        "For X >= 1 and Qb > 0 the printed u divides by zero. Neither worked example has an initial queue, "
+        "so the manual offers no check.",
+        (ch6("Equation 6.14", 13, section="6.8.1"), ch6("Equation 6.12", 13, section="6.8.1")),
+        "definition",
+        "Computed exactly as printed. If u < 0, or u is undefined, the analysis stops with an error naming "
+        "this erratum; no corrected form is substituted. Analyses with Qb = 0 are unaffected.",
+        ("Eq 6.12", "Eq 6.13", "Eq 6.14"),
+        found_in="step-B engine",
+    ),
 )
 
 

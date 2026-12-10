@@ -19,7 +19,7 @@ def test_all_eleven_checklist_errata_present_and_ordered():
 
 
 def test_step_a_recheck_errata_marked():
-    assert [e.id for e in CH6_ERRATA][11:] == RECHECK_ERRATA
+    assert [e.id for e in CH6_ERRATA][11:17] == RECHECK_ERRATA
     assert all(registry.ERRATA[i].found_in == "step-A recheck" for i in RECHECK_ERRATA)
 
 
@@ -53,3 +53,9 @@ def test_data_is_stored_as_printed_not_corrected():
     # E6-06: the 3 m Annexure value is stored but labelled as a hint
     assert "hint" in " ".join(ch06.RT_EXCLUSIVE_PHASE_WIDTH_HINT.notes) or "suggested" in " ".join(
         ch06.RT_EXCLUSIVE_PHASE_WIDTH_HINT.notes)
+
+
+def test_step_b_errata_marked():
+    later = [e for e in CH6_ERRATA][17:]
+    assert [e.id for e in later] == ["E6-18"]
+    assert all(e.found_in == "step-B engine" for e in later)

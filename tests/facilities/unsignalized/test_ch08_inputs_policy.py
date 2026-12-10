@@ -31,7 +31,7 @@ def test_default_policy_is_the_approved_one():
     p = Chapter8Policy()
     assert p.as_dict() == {"plv_units": "percent", "large_vehicle_set": "default", "gap_column": "SC",
                            "flv_values": "table_8_7", "plv_basis": "vehicles", "blank_cell": "error",
-                           "non_base": "warn", "left_turn_rule": "text_pp_8_9_8_11", "plv_weights": "unweighted",
+                           "non_base": "warn", "left_turn_rule": "text_pp_8_9_8_11", "plv_weights": "weighted",
                            "tw_pcu": "by_movement", "heavy_class": "table_8_3_only", "los_boundary": "worse",
                            "lane_specific": "not_applied", "rank_impedance": "not_applied",
                            "large_vehicle_classes": ()}

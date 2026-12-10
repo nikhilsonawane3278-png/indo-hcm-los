@@ -1,5 +1,9 @@
 """Interpretation settings S8-1 to S8-14 for Chapter 8 (approved by Nikhil, 2026-12-10).
 
+S8-9 default changed from "unweighted" to "weighted" in Step D (decision D8-2,
+under the authority Nikhil delegated on 2026-12-10): the two worked examples
+disagree (E8-27), and the weighted count is the one consistent with Eq. 8.5/8.6.
+
 Chapter 8 only: nothing here is shared with the Chapter 6 settings (S1-S12),
 even where the question is similar (S8-12 is not Chapter 6's S6).
 
@@ -23,7 +27,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "blank_cell": ("error",),
     "non_base": ("warn", "block"),
     "left_turn_rule": ("text_pp_8_9_8_11", "as_printed"),
-    "plv_weights": ("unweighted", "weighted"),
+    "plv_weights": ("weighted", "unweighted"),
     "tw_pcu": ("by_movement",),
     "heavy_class": ("table_8_3_only",),
     "los_boundary": ("worse", "better"),
@@ -65,8 +69,9 @@ DESCRIPTIONS: dict[str, str] = {
             "four-lane divided as printed when the left turn is channelized or flared (default), otherwise "
             "Vc1 = v5 + v6, Vc4 = v2 + v3 (p. 8-9) and Eq. 8.11/8.12 for movements 8/11 (p. 8-11); rank 3 as "
             "printed. as_printed: Eq. 8.1-8.12 as printed whatever the channelization (E8-26).",
-    "S8-9": "Conflicting streams counted in PLV: every movement in the movement's Vc equation, unweighted (as "
-            "Example 1) or weighted by the equation coefficients.",
+    "S8-9": "Conflicting streams counted in PLV: every movement in the movement's Vc equation, weighted by the "
+            "equation coefficients (default since Step D: reproduces Example 8.6.2 and counts only the half of v2/v5 "
+            "that Eq. 8.5/8.6 treat as conflicting) or unweighted (reproduces Example 8.6.1) (E8-27).",
     "S8-10": "Two-wheeler PCU: 0.48 for through movements on major (2, 5), 0.34 for all others (Table 8.3).",
     "S8-11": "Only Table 8.3 classes are accepted; the examples' 'All Heavy Vehicles' 2.34 is not offered (E8-04).",
     "S8-12": "v/c in a Table 8.9 gap (0.15-0.16, 0.35-0.36, 0.55-0.56, 0.80-0.81) or on an unsigned edge: worse or "
@@ -86,7 +91,7 @@ class Chapter8Policy:
     blank_cell: str = "error"
     non_base: str = "warn"
     left_turn_rule: str = "text_pp_8_9_8_11"
-    plv_weights: str = "unweighted"
+    plv_weights: str = "weighted"
     tw_pcu: str = "by_movement"
     heavy_class: str = "table_8_3_only"
     los_boundary: str = "worse"

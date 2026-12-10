@@ -37,8 +37,10 @@ def hand_flow(m, vols=VOLS):
 
 
 def hand_plv(streams, vols=VOLS):
-    large = sum(n for s in streams for cls, n in vols.get(s, {}).items() if cls in LARGE)
-    total = sum(n for s in streams for n in vols.get(s, {}).values())
+    """Weighted by the Vc-equation coefficients (S8-9 default); a list means weight 1 each."""
+    weights = streams if isinstance(streams, dict) else {s: 1 for s in streams}
+    large = sum(w * n for s, w in weights.items() for cls, n in vols.get(s, {}).items() if cls in LARGE)
+    total = sum(w * n for s, w in weights.items() for n in vols.get(s, {}).values())
     return 100 * large / total
 
 
@@ -180,6 +182,8 @@ def test_plv_pcu_basis_and_weights():
     num = sum(c * n for s, c in terms for cls, n in VOLS[s].items() if cls in LARGE)
     den = sum(c * n for s, c in terms for n in VOLS[s].values())
     assert w == pytest.approx(100 * num / den)
+    u = calc.large_vehicle_share(t, inp, Chapter8Policy(plv_weights="unweighted"), 7, terms)
+    assert u == pytest.approx(hand_plv([4, 5, 1, 2])) and u != pytest.approx(w)
     p = calc.large_vehicle_share(t, inp, Chapter8Policy(plv_basis="pcu"), 1, [(5, 1.0)])
     num = sum(n * (PCU[c]) for c, n in VOLS[5].items() if c in LARGE)
     den = sum(n * (PCU["TW_T"] if c == "TW" else PCU[c]) for c, n in VOLS[5].items())

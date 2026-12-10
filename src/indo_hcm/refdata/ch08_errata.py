@@ -175,6 +175,24 @@ CH8_ERRATA: tuple[Erratum, ...] = (
        (ch8("Section 8.5.3", 9, section="8.5.3"), ch8("Section 8.5.3", 11, section="8.5.3")), "ambiguity",
        "Needs confirmation of S8-8 before Step B (the approved S8-8 wording applied it to the two-lane equations).",
        ("R8-05", "R8-06", "R8-13", "R8-14", "R8-27a", "R8-27b", "R8-27c", "S8-8"), found_in="step-A recheck"),
+    # ---- found in the Step D worked-example validation --------------------------------------------
+    _E("E8-27", "The two worked examples count the conflicting streams of PLV differently",
+       "For movement 7 at a four-lane divided intersection (Eq 8.5: v4 + v5 + v1 + 0.5v2), Example 8.6.1 prints "
+       "PLV = 4.94, which equals the unweighted share over movements 4, 5, 1 and 2 (4.938; weighted 5.12). "
+       "Example 8.6.2 prints PLV = 16.38 and 15.70 for movements 7 and 10, which match the share weighted by the "
+       "0.5 coefficients (16.33, 15.65; unweighted 15.89 for both), with the same small upward offset as its "
+       "movements 1 and 4.",
+       (ch8("Table 8.13", 16, section="8.6.1"), ch8("Table 8.18", 19, section="8.6.2")), "inconsistency",
+       "Decision D8-2: S8-9 default is 'weighted' (consistent with Eq 8.5/8.6 and Example 8.6.2); 'unweighted' "
+       "is kept as an option and reproduces Example 8.6.1.", ("Eq 8.13", "S8-9"), found_in="step-D validation"),
+    _E("E8-28", "Example 1 LCV and heavy-vehicle PCU cells use about 2.36",
+       "In Table 8.11 the 'All Heavy Vehicles' cells for movements 2, 5, 6, 7 (172, 253, 156, 168) equal count x "
+       "2.36, not the 2.34 written in row 1; the LCV cells for movements 2, 5, 6, 7, 9 (196, 238, 219, 142, 21) "
+       "are count x about 2.36 instead of x 1.70. The printed totals do not equal the sums of the printed cells "
+       "either (movement 2 cells sum to 3292, printed v2 = 3227).",
+       (ch8("Table 8.11", 15, section="8.6.1"),), "inconsistency",
+       "Validation starts later stages from the printed totals; each cell is checked and marked.", ("R8-03",),
+       found_in="step-D validation"),
 )
 
 

@@ -8,13 +8,14 @@ from indo_hcm.refdata.ch08_errata import CH8_ERRATA, CLASSES
 SETTINGS = {f"S8-{n}" for n in range(1, 15)}
 
 
-def test_ids_are_e8_01_to_e8_26_in_order():
-    assert [e.id for e in CH8_ERRATA] == [f"E8-{n:02d}" for n in range(1, 27)]
+def test_ids_are_e8_01_to_e8_28_in_order():
+    assert [e.id for e in CH8_ERRATA] == [f"E8-{n:02d}" for n in range(1, 29)]
 
 
 def test_checklist_items_and_recheck_items():
     assert all(e.found_in == "checklist" for e in CH8_ERRATA[:23])
-    assert all(e.found_in == "step-A recheck" for e in CH8_ERRATA[23:])
+    assert all(e.found_in == "step-A recheck" for e in CH8_ERRATA[23:26])
+    assert all(e.found_in == "step-D validation" for e in CH8_ERRATA[26:])
 
 
 @pytest.mark.parametrize("e", CH8_ERRATA, ids=lambda e: e.id)

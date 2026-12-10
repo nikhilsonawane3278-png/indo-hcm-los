@@ -6,7 +6,8 @@ manual it came from.
 
 Page numbering: the manual prints pages as "<chapter>-<n>" (e.g. "6-7").
 ``pdf_page`` is the page index in the distributed PDF
-(410431558-Indo-HCM-2017-pdf.pdf); for Chapter 6, PDF page = 219 + n.
+(410431558-Indo-HCM-2017-pdf.pdf); for Chapter 6, PDF page = 219 + n;
+for Chapter 8, PDF page = 309 + n.
 """
 
 from __future__ import annotations
@@ -53,6 +54,18 @@ def ch6(item: str, page: int, section: str | None = None, note: str | None = Non
         item=item,
         manual_page=f"6-{page}",
         pdf_page=219 + page,
+        section=section,
+        note=note,
+    )
+
+
+def ch8(item: str, page: int, section: str | None = None, note: str | None = None) -> SourceRef:
+    """Shorthand for a Chapter 8 reference; ``page`` is the printed page number n in "8-n"."""
+    return SourceRef(
+        chapter=8,
+        item=item,
+        manual_page=f"8-{page}",
+        pdf_page=309 + page,
         section=section,
         note=note,
     )

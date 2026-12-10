@@ -5,39 +5,15 @@ Each item is recorded here with where it occurs, what the software does about
 it, and which reference-data entries or interpretation settings it affects.
 Reference-data entries cite these ids in their ``errata`` field.
 
-Classes:
-  printing        - typographical/numbering error with no effect on a correct calculation
-  inconsistency   - the manual uses different values or conventions in different places
-  definition      - a symbol's printed definition conflicts with how the method must work
-  conflict        - two places in the manual state different rules
-  ambiguity       - the manual does not say enough to decide (needs an interpretation setting)
+Classifications and the record type are defined in ``errata_base.py``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from indo_hcm.core.sources import ch6
+from indo_hcm.refdata.errata_base import CLASSES, Erratum
 
-from indo_hcm.core.sources import SourceRef, ch6
-
-CLASSES = ("printing", "inconsistency", "definition", "conflict", "ambiguity")
-
-
-@dataclass(frozen=True)
-class Erratum:
-    id: str
-    title: str
-    description: str
-    locations: tuple[SourceRef, ...]
-    classification: str
-    software_handling: str
-    affects: tuple[str, ...] = ()  # refdata ids, equation ids, setting ids (S1..S12)
-    found_in: str = "checklist"  # "checklist" (pre-check) or "step-A recheck"
-
-    def __post_init__(self) -> None:
-        if self.classification not in CLASSES:
-            raise ValueError(f"{self.id}: unknown classification {self.classification!r}")
-        if not self.locations:
-            raise ValueError(f"{self.id}: at least one location is required")
+__all__ = ["CLASSES", "Erratum", "CH6_ERRATA", "by_id"]
 
 
 CH6_ERRATA: tuple[Erratum, ...] = (

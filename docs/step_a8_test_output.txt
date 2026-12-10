@@ -1,0 +1,7 @@
+1704 passed in 37.63s
+src/indo_hcm/refdata/ch08_errata.py            13      1    92%
+src/indo_hcm/refdata/ch08_registry.py          26      1    96%
+src/indo_hcm/refdata/ch08_unsignalized.py      63      1    98%
+src/indo_hcm/refdata/errata_base.py            19      2    89%
+src/indo_hcm/refdata/schema.py                222     17    92%
+TOTAL                                         426     29    93%

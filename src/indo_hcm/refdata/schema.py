@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+from types import MappingProxyType
 from typing import Mapping
 
 from indo_hcm.core.sources import SourceRef
@@ -207,3 +208,113 @@ class MovementCombination:
     operation_as_printed: str
     movement_groups: int
     groups: tuple[tuple[str, ...], ...]  # e.g. (("L", "T", "R"),)
+
+
+# ---------------------------------------------------------------------------
+# Structures added for Chapter 8 (unsignalized intersections). Chapter-neutral.
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class MovementEntry:
+    """One numbered movement of an intersection figure (e.g. Fig 8.8) with its priority rank.
+
+    ``rank_printed`` is the rank as printed ("1".."4"), or "" when the manual gives none.
+    ``analysis_row`` names the movement row used by the capacity tables, or None when the
+    movement is not analysed.
+    """
+
+    key: str  # "M1".."M12"
+    number: int
+    road: str  # "major" | "minor"
+    approach: str  # "A".."D", as labelled in this software (the figure has no approach letters)
+    turn: str  # "RT" | "T" | "LT"
+    rank_printed: str
+    analysis_row: str | None
+    in_three_leg: bool
+
+
+@dataclass(frozen=True)
+class PCUValue:
+    """A PCU value as printed, optionally restricted to some movements (``applies_to_printed``)."""
+
+    key: str
+    vehicle_class: str
+    label_as_printed: str
+    pcu_printed: str
+    applies_to_printed: str = ""
+
+    @property
+    def pcu(self) -> float:
+        return num(self.pcu_printed)
+
+
+@dataclass(frozen=True)
+class FlowTerm:
+    movement: int
+    coefficient_printed: str  # "1" when printed without a coefficient
+
+    @property
+    def coefficient(self) -> float:
+        return num(self.coefficient_printed)
+
+
+@dataclass(frozen=True)
+class LinearFlowEquation:
+    """A printed linear combination of movement flows, e.g. Vc,1 = 1.5 v5 + v6 + v7."""
+
+    id: str
+    name: str
+    equation_id: str  # e.g. "Eq 8.3"
+    subject_movement: int
+    configuration: str  # e.g. "FOUR_LANE_DIVIDED"
+    printed: str
+    terms: tuple[FlowTerm, ...]
+    source: SourceRef
+    notes: tuple[str, ...] = ()
+    errata: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        moves = [t.movement for t in self.terms]
+        if len(set(moves)) != len(moves):
+            raise ValueError(f"{self.id}: a movement appears twice")
+        if self.subject_movement in moves:
+            raise ValueError(f"{self.id}: subject movement cannot conflict with itself")
+
+
+@dataclass(frozen=True)
+class GridTable:
+    """Rows x columns -> printed value. Cells printed as a dash are blank (no value given)."""
+
+    id: str
+    name: str
+    unit: str
+    source: SourceRef
+    rows: tuple[str, ...]
+    columns: tuple[str, ...]
+    cells: Mapping[tuple[str, str], str]
+    row_labels_as_printed: Mapping[str, str] = field(default_factory=dict)
+    column_labels_as_printed: Mapping[str, str] = field(default_factory=dict)
+    blank_marks: tuple[str, ...] = ("-",)
+    notes: tuple[str, ...] = ()
+    errata: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        expected = {(r, c) for r in self.rows for c in self.columns}
+        if set(self.cells) != expected:
+            missing = sorted(expected - set(self.cells))
+            extra = sorted(set(self.cells) - expected)
+            raise ValueError(f"{self.id}: cells do not match rows x columns (missing {missing}, extra {extra})")
+        object.__setattr__(self, "cells", MappingProxyType(dict(self.cells)))
+        object.__setattr__(self, "row_labels_as_printed", MappingProxyType(dict(self.row_labels_as_printed)))
+        object.__setattr__(self, "column_labels_as_printed", MappingProxyType(dict(self.column_labels_as_printed)))
+
+    def printed(self, row: str, column: str) -> str:
+        return self.cells[(row, column)]
+
+    def is_blank(self, row: str, column: str) -> bool:
+        return self.cells[(row, column)].strip() in self.blank_marks
+
+    def value(self, row: str, column: str) -> float | None:
+        """Numeric value, or None for a blank (dash) cell. Never substitutes another cell."""
+        if self.is_blank(row, column):
+            return None
+        return num(self.cells[(row, column)])

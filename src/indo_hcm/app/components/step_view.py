@@ -62,20 +62,21 @@ def render_step(s: dict[str, Any]) -> None:
         st.caption(n)
 
 
-def show(steps: list[dict[str, Any]], key: str = "trace") -> None:
+def show(steps: list[dict[str, Any]], key: str = "trace", service: Any = trace_service,
+         id_help: str = "Checklist steps B1-B23 executed for this analysis.") -> None:
     st.subheader("Step-by-step calculation")
     if not steps:
         st.caption("No steps stored for this analysis.")
         return
-    ids = trace_service.step_ids(steps)
+    ids = service.step_ids(steps)
     c1, c2 = st.columns([3, 1])
     chosen = c1.multiselect("Show steps", ids, default=ids, key=f"{key}_ids",
-                            help="Checklist steps B1-B23 executed for this analysis.")
+                            help=id_help)
     final_only = c2.toggle("Final outputs only", key=f"{key}_final")
     picked = [s for s in steps if s["step_id"] in chosen and (s["is_final"] or not final_only)]
     st.caption(f"{len(steps)} steps recorded ({', '.join(ids)}); showing {len(picked)}. Every value is the stored, "
                "unrounded result, shown to 6 significant figures.")
-    cats = [c for c in trace_service.present(picked) if c["step_count"]]
+    cats = [c for c in service.present(picked) if c["step_count"]]
     if not cats:
         st.caption("No steps match the filter.")
         return

@@ -70,6 +70,8 @@ class ReportDocument:
     method_notes: list[str]
     charts: list[ChartImage] = field(default_factory=list)
     chart_note: str = ""
+    subject: str = "Indo-HCM 2017 Chapter 6 calculation report"
+    summary_weights: tuple = ((3, 4, 1),)  # PDF column weights per summary table; missing entries = equal widths
 
 
 def _yn(x) -> str:
@@ -152,23 +154,9 @@ def _summary_tables(out: dict[str, Any]) -> list[Table]:
     return [inter, appr, groups]
 
 
-def build(ctx: dict[str, Any]) -> ReportDocument:
-    a, out = ctx["analysis"], ctx["outputs"]
-    project = ctx.get("project")
-    header = [
-        ("Analysis", f"#{a['id']}: {a['title']}"),
-        ("Project", f"{project['name']} ({project['location']})" if project else "not assigned"),
-        ("Facility", "Signalized intersection (Indo-HCM 2017, Chapter 6)"),
-        ("Saved", a["created_at"]),
-        ("Status", a["status"]),
-        ("Engine version", a["engine_version"]),
-        ("Reference data version", a["data_version"]),
-        ("Report generated", ctx["generated_at"]),
-        ("Method", out["method"]),
-    ]
-    if a.get("parent_id"):
-        header.insert(1, ("Derived from", f"analysis #{a['parent_id']}"))
-    policy = Table("Interpretation settings S1-S12",
+def common_parts(ctx: dict[str, Any], policy_title: str) -> dict[str, Any]:
+    """Report parts every facility shares: settings, warnings, errata, steps, references, charts, notes."""
+    policy = Table(policy_title,
                    ["Setting", "Key", "Option used", "Approved default", "Changed", "Description"],
                    [[r["id"], r["key"], f"{r['value']}: {r['label']}", r["default"], "yes" if r["changed"] else "no",
                      r["description"]] for r in ctx["policy_rows"]])
@@ -198,12 +186,32 @@ def build(ctx: dict[str, Any]) -> ReportDocument:
     refs = Table("Indo-HCM 2017 sources cited", ["Citation", "Steps"],
                  [[c, ", ".join(ids)] for c, ids in sorted(cites.items(), key=lambda kv: kv[0])])
     charts = [ChartImage(c["title"], c["png"], c["caption"]) for c in ctx.get("charts", [])]
+    return {"policy_table": policy, "deviations": deviations, "warnings_table": warnings, "errata_table": errata,
+            "steps": steps, "references_table": refs, "method_notes": ctx["method_notes"], "charts": charts,
+            "chart_note": ctx.get("chart_note", "")}
+
+
+def build(ctx: dict[str, Any]) -> ReportDocument:
+    a, out = ctx["analysis"], ctx["outputs"]
+    project = ctx.get("project")
+    header = [
+        ("Analysis", f"#{a['id']}: {a['title']}"),
+        ("Project", f"{project['name']} ({project['location']})" if project else "not assigned"),
+        ("Facility", "Signalized intersection (Indo-HCM 2017, Chapter 6)"),
+        ("Saved", a["created_at"]),
+        ("Status", a["status"]),
+        ("Engine version", a["engine_version"]),
+        ("Reference data version", a["data_version"]),
+        ("Report generated", ctx["generated_at"]),
+        ("Method", out["method"]),
+    ]
+    if a.get("parent_id"):
+        header.insert(1, ("Derived from", f"analysis #{a['parent_id']}"))
+    parts = common_parts(ctx, "Interpretation settings S1-S12")
     return ReportDocument(
         title=f"Indo-HCM 2017 Chapter 6 analysis: {a['title']}",
         subtitle=f"Intersection LOS {out['intersection']['los']}, control delay "
                  f"{out['intersection']['delay']:.1f} s/PCU (analysis #{a['id']})",
         header=header, summary_tables=_summary_tables(out),
-        input_tables=_input_tables(ctx["form"], ctx["hints"], ctx["class_labels"]), policy_table=policy,
-        deviations=deviations, interpretations=sorted(out.get("interpretations", {}).items()),
-        warnings_table=warnings, errata_table=errata, steps=steps, references_table=refs,
-        method_notes=ctx["method_notes"], charts=charts, chart_note=ctx.get("chart_note", ""))
+        input_tables=_input_tables(ctx["form"], ctx["hints"], ctx["class_labels"]),
+        interpretations=sorted(out.get("interpretations", {}).items()), **parts)

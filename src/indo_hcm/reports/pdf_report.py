@@ -140,15 +140,16 @@ def write(doc: ReportDocument) -> bytes:
     buf = io.BytesIO()
     pdf = SimpleDocTemplate(buf, pagesize=PAGE, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=MARGIN,
                             bottomMargin=14 * mm, title=plain(doc.title), author="Indo-HCM LOS Calculator",
-                            subject="Indo-HCM 2017 Chapter 6 calculation report")
+                            subject=plain(doc.subject))
     f: list = [Paragraph(escape(plain(doc.title)), H1), P(doc.subtitle, BODY), Spacer(0, 4)]
     f.append(Table([[P(k, CELL_B), P(v)] for k, v in doc.header], colWidths=_weights([1, 6]),
                    style=_style(header=False)))
     f += [Paragraph("Method", H3)] + [P(n, BODY) for n in doc.method_notes]
 
     f.append(Paragraph("1. Results and LOS", H2))
-    inter, appr, groups = doc.summary_tables
-    f += table(inter, _weights([3, 4, 1])) + table(appr) + table(groups)
+    for n, t in enumerate(doc.summary_tables):
+        w = doc.summary_weights[n] if n < len(doc.summary_weights) else None
+        f += table(t, _weights(list(w)) if w else None)
 
     f.append(Paragraph("2. Charts", H2))
     for c in doc.charts:

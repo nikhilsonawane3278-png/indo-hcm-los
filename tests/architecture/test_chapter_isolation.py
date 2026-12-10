@@ -76,3 +76,18 @@ def test_shared_modules_hold_no_chapter_values(path):
     mods = _imported_modules(path)
     assert not mods & (CH6_MODULES | CH8_MODULES)
     assert not re.search(r"\b(R[68]-\d|E[68]-\d)", path.read_text(encoding="utf-8"))
+
+
+CH8_UPPER_FILES = [SRC / "services" / "unsignalized.py", SRC / "services" / "report_ch08.py",
+                   SRC / "services" / "examples_ch08.py", SRC / "reports" / "model_ch08.py",
+                   SRC / "app" / "pages" / "08_Unsignalized_Intersections.py"]
+
+
+@pytest.mark.parametrize("path", CH8_UPPER_FILES, ids=lambda p: p.name)
+def test_chapter_8_services_reports_and_page_use_no_chapter_6_data_or_engine(path):
+    """Step E-G: the Chapter 8 service, report and page code reads Chapter 8 data and engine only
+    (shared helpers such as Outcome or the report writers are facility-neutral)."""
+    mods = _imported_modules(path)
+    assert not mods & CH6_MODULES
+    assert not any(m.startswith("indo_hcm.engine.facilities.signalized") or m.startswith("indo_hcm.engine.policy")
+                   or m.endswith("trace_service") or m.endswith("settings_service") for m in mods)

@@ -95,3 +95,41 @@ def to_png(fig: go.Figure, width: int = 1000, height: int = 520, scale: float = 
     """Static PNG through Plotly's image export (kaleido, which drives a headless Chrome/Chromium).
     Raises if export is not available; the caller records that in the report."""
     return pio.to_image(fig, format="png", width=width, height=height, scale=scale)
+
+
+# --------------------------------------------------------------------------- Chapter 8 (unsignalized)
+def vc_by_movement(data: dict[str, Any]) -> go.Figure:
+    """v/c of each analysed movement (Table 8.9 is a v/c table) with the printed bands shaded."""
+    moves, table = data["movements"], data["vc_bands"]
+    labels = [m["label"] for m in moves]
+    fig = go.Figure()
+    fig.add_bar(x=labels, y=[m["x"] for m in moves], name="v/c", marker={"color": POINT},
+                text=[f"{m['x']:.2f} ({m['los']})" for m in moves], textposition="outside",
+                textfont={"color": TEXT}, customdata=[[m["v"], m["capacity"]] for m in moves], showlegend=False,
+                hovertemplate="%{x}<br>v: %{customdata[0]:.0f} PCU/h<br>c: %{customdata[1]:.0f} PCU/h<br>"
+                              "v/c: %{y:.3f}<extra></extra>")
+    top = _top([m["x"] for m in moves], table)
+    _add_bands(fig, table, top)
+    fig.update_layout(bargap=0.5)
+    fig.update_yaxes(range=[0, top])
+    return _layout(fig, "Volume to capacity ratio by movement, with Table 8.9 LOS bands", "Movement", "v/c")
+
+
+def demand_vs_capacity(data: dict[str, Any]) -> go.Figure:
+    """Demand v and capacity c of each analysed movement, side by side on one PCU/h axis."""
+    moves = data["movements"]
+    labels = [m["label"] for m in moves]
+    fig = go.Figure()
+    for colour, key, name in ((SERIES[0], "v", "Demand v"), (SERIES[1], "capacity", "Capacity c (Eq. 8.14)")):
+        fig.add_bar(x=labels, y=[m[key] for m in moves], name=name, marker={"color": colour},
+                    hovertemplate=f"%{{x}}<br>{name}: %{{y:.0f}} PCU/h<extra></extra>")
+    fig.update_layout(barmode="group", bargap=0.35, bargroupgap=0.08)
+    fig.update_traces(selector={"type": "bar"}, marker_line={"color": "white", "width": 2})
+    return _layout(fig, "Demand and capacity by movement", "Movement", "PCU/h")
+
+
+def figures_ch08(data: dict[str, Any]) -> dict[str, go.Figure]:
+    """Both Chapter 8 figures from chart data (services.unsignalized.chart_data)."""
+    if not data["movements"]:
+        return {}
+    return {"vc": vc_by_movement(data), "capacity": demand_vs_capacity(data)}

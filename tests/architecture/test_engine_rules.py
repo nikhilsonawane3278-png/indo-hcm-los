@@ -27,7 +27,7 @@ CALC_MODULES = [
     ENGINE / "facilities" / "signalized" / "movement_groups.py",
 ]
 # Chapters built after Chapter 8 follow the same rule for their calculation and input modules.
-LATER_CHAPTER_DIRS = ("multilane", "expressway", "urban", "two_lane", "roundabout")
+LATER_CHAPTER_DIRS = ("multilane", "expressway", "urban", "two_lane", "roundabout", "pedestrian")
 CALC_MODULES += [p for d in LATER_CHAPTER_DIRS for p in sorted((ENGINE / "facilities" / d).glob("*.py"))
                  if p.name not in ("__init__.py", "outputs.py", "policy.py")]
 ENGINE_FILES = sorted(ENGINE.rglob("*.py"))

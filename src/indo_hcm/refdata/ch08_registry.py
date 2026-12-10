@@ -45,3 +45,8 @@ def all_items() -> Mapping[str, object]:
 
 def erratum(erratum_id: str):
     return ERRATA[erratum_id]
+
+
+def flow_equations():
+    """Eq 8.1-8.12 as structured records (R8-05..R8-16)."""
+    return ch08.FLOW_EQUATIONS

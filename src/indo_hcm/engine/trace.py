@@ -57,10 +57,15 @@ class StepTrace:
         for s in self.steps:
             for sid, opt in s.settings:
                 out[sid] = opt
-        return dict(sorted(out.items(), key=lambda kv: int(kv[0][1:])))
+        return dict(sorted(out.items(), key=lambda kv: _setting_order(kv[0])))
 
     def errata_cited(self) -> list[str]:
         return sorted({e for s in self.steps for e in s.errata})
+
+
+def _setting_order(setting_id: str) -> tuple[int, ...]:
+    """Numeric order of setting ids: "S2" < "S12" (Chapter 6), "S8-2" < "S8-12" (Chapter 8)."""
+    return tuple(int(part) for part in setting_id[1:].split("-"))
 
 
 def fmt(x: Any) -> str:

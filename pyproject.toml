@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "indo-hcm-los"
+version = "0.1.0"
+description = "Level of Service calculator following Indo-HCM 2017 (CSIR-CRRI). Chapter 6 reference data only at this stage."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+markers = [
+  "erratum: test documents a known Indo-HCM 2017 printing error or inconsistency (see refdata/errata.py)",
+]

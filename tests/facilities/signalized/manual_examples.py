@@ -11,78 +11,15 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from indo_hcm.engine.facilities.signalized import analyze
-from indo_hcm.engine.facilities.signalized.inputs import (
-    ApproachInput,
-    MovementGroupInput,
-    Phase,
-    SignalizedInput,
-)
 from indo_hcm.engine.policy import Chapter6Policy
 
-MG = MovementGroupInput
-
-# Policy used to reproduce both examples: Example volume convention (S1, E6-01); every other setting default.
-EXAMPLE_POLICY = Chapter6Policy(volume_basis="example_convention")
-
-
-def example_1() -> SignalizedInput:
-    """Example 6.10.1 (Tables 6.9, 6.10). C = 4 x (25 + 3) = 112 s (E6-05); g = G - amber = 22 s."""
-    phases = tuple(Phase(f"P{i}", 25.0, 3.0) for i in range(1, 5))
-
-    def ap(aid, demand, nB, phase, anticipation=False):
-        return ApproachInput(
-            id=aid, width=7.0, phf=0.9, volumes_pcu={"T": float(demand)},
-            groups=(MG(aid, ("L", "T", "R"), 7.0, (phase,), effective_green=22.0),),
-            bus_stop_within_75m=nB > 0, buses_per_hour=float(nB), anticipation_effect=anticipation)
-
-    return SignalizedInput(
-        name="Indo-HCM 2017 Example 6.10.1", cycle_length=112.0, phases=phases,
-        approaches=(ap("SB", 935, 0, "P1", anticipation=True), ap("WB", 856, 45, "P2"),
-                    ap("NB", 756, 112, "P3"), ap("EB", 587, 0, "P4")))
-
-
-# Example 2 inputs as the calculation in Tables 6.15/6.16 used them
-EX2_RECONSTRUCTED = {
-    "EB demand": (795.0, "E6-08: Table 6.13 WB data appear under EB in Tables 6.15/6.16"),
-    "WB demand": (658.0, "E6-08"),
-    "EB nB": (97.0, "E6-07: fbb 0.792 corresponds to nB = 97 at w = 7 m (Table 6.13: EB 150, bus bay)"),
-    "WB nB": (114.0, "E6-07: fbb 0.756 back-calculated, nB = 114 (Table 6.13: WB 145)"),
-    "EB surge": ("anticipation only", "E6-08: fis 1.067 = Table 6.13 WB surge data"),
-    "WB surge": ("anticipation + flare, SR 1.35", "E6-08: fis 1.090 = Table 6.13 EB surge data"),
-    "RT group width": (2.5, "E6-06: Table 6.15 prints 3.5 m; SF 1575 = 2.5 x 630"),
-    "SB RT share": (0.07, "E6-09: text says SB 10 %, Table 6.13 says 0.2"),
-    "NB RT share": (0.10, "E6-09: text says NB 7 %, Table 6.13 says 0.22"),
-    "SB/NB exclusive RT lane": (False, "E6-20: Table 6.13 says present, yet fbr is applied"),
-    "Cycle length": (110.0, "E6-05: sum of greens; phases with amber sum to 122 s"),
-}
-
-
-def example_2() -> SignalizedInput:
-    """Example 6.10.2 (Tables 6.13, 6.14) with the inputs the calculation used (EX2_RECONSTRUCTED)."""
-    r = {k: v[0] for k, v in EX2_RECONSTRUCTED.items()}
-    phases = (Phase("P1", 25.0, 3.0), Phase("P2", 45.0, 3.0), Phase("P3", 25.0, 3.0), Phase("P4", 15.0, 3.0))
-    rtw = r["RT group width"]
-
-    def major(aid, demand, share):
-        return ApproachInput(
-            id=aid, width=10.5, phf=0.9,
-            volumes_pcu={"T": demand * (1 - share), "R": demand * share},
-            exclusive_right_phase=True, exclusive_right_lane=r["SB/NB exclusive RT lane"],
-            groups=(MG(aid, ("L", "T"), 10.5, ("P2",), effective_green=42.0),
-                    MG(f"{aid}-RT", ("R",), rtw, ("P4",), effective_green=12.0)))
-
-    eb = ApproachInput(
-        id="EB", width=7.0, phf=0.9, volumes_pcu={"T": r["EB demand"]},
-        groups=(MG("EB", ("L", "T", "R"), 7.0, ("P1",), effective_green=22.0),),
-        bus_stop_within_75m=True, buses_per_hour=r["EB nB"], anticipation_effect=True)
-    wb = ApproachInput(
-        id="WB", width=7.0, phf=0.9, volumes_pcu={"T": r["WB demand"]},
-        groups=(MG("WB", ("L", "T", "R"), 7.0, ("P3",), effective_green=22.0),),
-        bus_stop_within_75m=True, buses_per_hour=r["WB nB"], anticipation_effect=True, flare_effect=True,
-        surge_level="HIGH")
-    return SignalizedInput(
-        name="Indo-HCM 2017 Example 6.10.2", cycle_length=r["Cycle length"], phases=phases,
-        approaches=(eb, major("SB", 1456.0, r["SB RT share"]), major("NB", 1250.0, r["NB RT share"]), wb))
+# The validated inputs live in the services layer so the app's presets are the same objects (Step E).
+from indo_hcm.services.examples import (  # noqa: F401  (re-exported for the tests)
+    EX2_RECONSTRUCTED,
+    EXAMPLE_POLICY,
+    example_1,
+    example_2,
+)
 
 
 @dataclass(frozen=True)

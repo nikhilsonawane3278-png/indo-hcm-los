@@ -5,15 +5,19 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "indo-hcm-los"
 version = "0.1.0"
-description = "Level of Service calculator following Indo-HCM 2017 (CSIR-CRRI). Chapter 6 reference data only at this stage."
+description = "Level of Service calculator following Indo-HCM 2017 (CSIR-CRRI). Chapter 6 (signalized intersections) so far."
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+app = ["streamlit>=1.40"]
+dev = ["pytest>=8", "pytest-cov", "streamlit>=1.40"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"indo_hcm.storage" = ["migrations/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

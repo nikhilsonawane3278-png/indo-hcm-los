@@ -1,0 +1,67 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/user/indo-hcm-los
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.15.1, cov-7.1.0
+collected 1032 items
+
+tests/app/test_signalized_page.py ..............                         [  1%]
+tests/architecture/test_engine_rules.py ....................             [  3%]
+tests/architecture/test_imports.py ..............                        [  4%]
+tests/architecture/test_layers.py ...................................... [  8%]
+....                                                                     [  8%]
+tests/facilities/signalized/test_equations.py .......................... [ 11%]
+........................................                                 [ 15%]
+tests/facilities/signalized/test_lookup_los.py ......................... [ 17%]
+..............                                                           [ 18%]
+tests/facilities/signalized/test_manual_examples.py .................... [ 20%]
+........................................................................ [ 27%]
+............................................................             [ 33%]
+tests/facilities/signalized/test_movement_groups.py .........            [ 34%]
+tests/facilities/signalized/test_policy.py .........................     [ 36%]
+tests/facilities/signalized/test_properties.py ......................... [ 39%]
+...                                                                      [ 39%]
+tests/facilities/signalized/test_trace.py ...................            [ 41%]
+tests/facilities/signalized/test_validation.py ......................... [ 43%]
+.................................................................        [ 50%]
+tests/refdata/test_ch06_consistency.py ................................. [ 53%]
+.....                                                                    [ 53%]
+tests/refdata/test_ch06_data.py ........................................ [ 57%]
+........................................................................ [ 64%]
+........................................................................ [ 71%]
+........................................................................ [ 78%]
+........................................................................ [ 85%]
+................................................                         [ 90%]
+tests/refdata/test_ch06_errata.py ...................................... [ 93%]
+............                                                             [ 95%]
+tests/refdata/test_schema.py ........                                    [ 95%]
+tests/services/test_services.py ..........................               [ 98%]
+tests/storage/test_repository.py ................/usr/local/lib/python3.13/site-packages/coverage/collector.py:463: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f9713e3d030>
+  tuples.append((l1, l2))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+                        [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                                                     Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------------------------------
+src/indo_hcm/app/Home.py                                    13     13      0      0     0%   3-20
+src/indo_hcm/app/_paths.py                                   5      5      2      0     0%   3-8
+src/indo_hcm/app/components/result_card.py                  32      0     12      5    89%   32->34, 34->38, 38->40, 41->43, 45->47
+src/indo_hcm/app/components/signalized_form.py             291     11    114     13    94%   103, 115, 134->132, 143, 335-336, 339, 352, 362->364, 381, 398, 399->402, 406, 410
+src/indo_hcm/core/sources.py                                29      2      8      2    89%   31, 38
+src/indo_hcm/engine/common/lookup.py                        41      2     20      2    93%   46, 64
+src/indo_hcm/engine/facilities/signalized/calculate.py     298      2     92      3    99%   103->109, 110, 161
+src/indo_hcm/engine/facilities/signalized/inputs.py        210      0    136      1    99%   114->117
+src/indo_hcm/refdata/errata.py                              27      3      8      3    83%   38, 40, 278
+src/indo_hcm/refdata/registry.py                            26      2      6      1    91%   24, 45
+src/indo_hcm/refdata/schema.py                             145      2     12      2    97%   87, 113
+src/indo_hcm/services/analysis_service.py                   82      2      8      1    97%   54, 81
+src/indo_hcm/services/signalized_form.py                   121      4     32      0    97%   37, 214-216
+----------------------------------------------------------------------------------------------------
+TOTAL                                                     1906     48    524     33    97%
+
+25 files skipped due to complete coverage.
+============================ 1032 passed in 22.92s =============================

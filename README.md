@@ -2,7 +2,7 @@
 
 Engineering calculator for Level of Service following Indo-HCM 2017 (CSIR-CRRI) only.
 
-Status: **Chapter 6 (Signalized Intersections): Step A reference data approved; Steps A-C approved; Step D worked-example validation built, awaiting review.** No UI, storage or reports yet.
+Status: **Chapter 6 (Signalized Intersections): Steps A-D approved; Step E (Streamlit input page, services, SQLite storage) built, awaiting review.** The step-by-step trace view and charts (Step F) and PDF/Excel reports (Step G) are not started.
 
 ## Layout
 - `src/indo_hcm/core/sources.py`: `SourceRef` (chapter, section, item, printed page, PDF page).
@@ -10,15 +10,28 @@ Status: **Chapter 6 (Signalized Intersections): Step A reference data approved; 
 - `src/indo_hcm/refdata/ch06_signalized.py`: every Chapter 6 value, as printed, with its source.
 - `src/indo_hcm/refdata/errata.py`: register of manual errors and inconsistencies (E6-01 to E6-17). The data is never corrected silently.
 - `src/indo_hcm/refdata/registry.py`: lookup by id (`get("R6-02")`, `get("Eq 6.4")`).
-- `src/indo_hcm/engine/`: calculation engine (see `docs/ENGINE_ch06.md`).
+- `src/indo_hcm/engine/`: calculation engine (see `docs/ENGINE_ch06.md`). No Streamlit or SQLite imports.
+- `src/indo_hcm/storage/`: SQLite (`db.py` connection, foreign keys, WAL, migrations; `migrations/001_initial.sql`; `repository.py`, the only code that writes SQL).
+- `src/indo_hcm/services/`: what the app calls. `signalized_form.py` (form values <-> engine input), `analysis_service.py` (check, calculate, save), `history_service.py` (list, open, delete), `settings_service.py` (S1-S12 panel data, named policies), `examples.py` (worked-example presets = the Step D validated inputs), `catalog.py`.
+- `src/indo_hcm/app/`: Streamlit. `Home.py`, `pages/06_Signalized_Intersections.py`, `components/signalized_form.py`, `components/result_card.py`. Imports services only.
 - `tests/facilities/signalized/`: engine tests (equations, lookup/LOS, grouping, policy S1-S12, validation, trace, properties) and `test_manual_examples.py` / `manual_examples.py` (Examples 6.10.1 and 6.10.2, every printed value).
+- `tests/storage/`, `tests/services/`: SQLite repository and service tests (temporary database per test).
+- `tests/app/`: Streamlit AppTest smoke tests; `tests/architecture/test_layers.py`: app -> services only, no Streamlit/SQLite in engine or refdata.
 - `tests/refdata/`: value, transcription, structure, source, errata and cross-consistency tests.
 - `docs/VERIFICATION_ch06.md` and `docs/evidence/`: verification log with page-image crops.
 
+## Run the app
+```
+python -m pip install -e ".[app]"        # or: python -m pip install streamlit
+streamlit run src/indo_hcm/app/Home.py
+```
+Then open http://localhost:8501 and choose "Chapter 6: Signalized Intersections". Saved analyses go to
+`data/indo_hcm.db` under the folder you start from; set `INDO_HCM_DB=/path/file.db` to use another file.
+
 ## Run the tests
 ```
-python -m pip install pytest
+python -m pip install pytest pytest-cov streamlit
 python -m pytest
 python -m pytest --cov=indo_hcm --cov-branch   # needs pytest-cov
 ```
-Standard library only; Python 3.11+.
+Engine, reference data and storage use the standard library only; the app needs Streamlit. Python 3.11+.

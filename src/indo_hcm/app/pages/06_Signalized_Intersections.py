@@ -1,0 +1,127 @@
+"""Chapter 6: Signalized Intersections - input page (Step E). Calls indo_hcm.services only."""
+
+import sys
+from pathlib import Path
+
+_SRC = Path(__file__).resolve().parents[3]
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+import streamlit as st  # noqa: E402
+
+from indo_hcm.app.components import result_card  # noqa: E402
+from indo_hcm.app.components import signalized_form as ui  # noqa: E402
+from indo_hcm.services import analysis_service, examples, history_service  # noqa: E402
+
+st.set_page_config(page_title="Ch 6 Signalized Intersections", layout="wide")
+ss = st.session_state
+ui.ensure_state()
+
+
+def load_example(key: str) -> None:
+    preset = examples.preset_form(key)
+    ui.load_into_state(preset["form"], preset["policy"])
+    ss["preset"] = key
+    ss.pop("outcome", None)
+
+
+def open_saved(analysis_id: int) -> None:
+    rec = history_service.open_saved(analysis_id)
+    if rec is not None:
+        ui.load_into_state(rec["form"], rec["policy"])
+        ss["preset"] = None
+        ss["opened"] = analysis_id
+        ss.pop("outcome", None)
+
+
+def new_blank() -> None:
+    from indo_hcm.services.settings_service import approved_default
+    from indo_hcm.services.signalized_form import blank_form
+    ui.load_into_state(blank_form(), approved_default())
+    for k in ("preset", "opened", "outcome"):
+        ss.pop(k, None)
+
+
+st.title("Chapter 6: Signalized Intersections")
+st.caption("Indo-HCM 2017, Chapter 6 only. Every value used comes from the manual's reference data with its "
+           "source; interpretations are listed in the settings panel.")
+
+with st.sidebar:
+    st.header("Start from")
+    choice = st.selectbox("Worked example", list(examples.PRESETS), key="preset_choice",
+                          format_func=lambda k: examples.PRESETS[k]["label"])
+    st.button("Load worked example", on_click=load_example, args=(choice,), key="btn_load_example",
+              type="primary")
+    st.button("New blank intersection", on_click=new_blank, key="btn_blank")
+    st.divider()
+    st.header("Saved analyses")
+    try:
+        saved = history_service.list_saved(limit=20)
+    except Exception as exc:  # database unavailable: the form still works
+        saved = []
+        st.error(f"Database not available: {exc}")
+    if saved:
+        sel = st.selectbox("Saved analysis", [r["id"] for r in saved], key="saved_choice",
+                           format_func=lambda i: next(f"#{r['id']} {r['title']} · LOS {r['los']} · "
+                                                      f"{r['created_at'][:16]}" for r in saved if r["id"] == i))
+        st.button("Open", on_click=open_saved, args=(sel,), key="btn_open_saved")
+    else:
+        st.caption("No saved analyses yet.")
+
+if ss.get("preset"):
+    p = examples.preset_form(ss["preset"])
+    with st.container(border=True):
+        st.markdown(f"**Loaded: {p['label']}** ({p['pages']}). Printed result: {p['printed_result']}.")
+        st.warning("S1 is set to the example's volume convention (V x PHF) so the printed values can be "
+                   "reproduced. This is for validation only: switch S1 back to Eq. 6.1 for real analyses.",
+                   icon="⚠️")
+        with st.expander("Inputs that differ from the example's statement (errata)"):
+            st.dataframe([{"Input": k, "Value used": str(v["value"]), "Why": v["note"]}
+                          for k, v in p["notes"].items()], hide_index=True)
+elif ss.get("opened"):
+    st.info(f"Opened saved analysis #{ss['opened']}. Calculating again saves a new analysis.", icon="📂")
+
+ui.settings_panel()
+
+form = ui.form_from_state()
+policy = ui.policy_from_state()
+issues = analysis_service.check(form, policy)
+n_err = sum(i.severity == "E" for i in issues)
+n_warn = len(issues) - n_err
+
+ui.general_section(issues)
+ui.phases_section(issues)
+ui.approaches_section(issues)
+
+st.divider()
+st.subheader("4. Check and calculate")
+form = ui.form_from_state()
+checked = analysis_service.check(form, policy)
+if checked != issues and not ss.get("_recheck"):
+    # Rows added during this run (new phases, approaches or groups) change the messages: show them inline.
+    ss["_recheck"] = True
+    st.rerun()
+ss["_recheck"] = False
+issues = checked
+n_err = sum(i.severity == "E" for i in issues)
+n_warn = len(issues) - n_err
+summary_line = f"Input check: {n_err} error(s), {n_warn} warning(s)."
+(st.error if n_err else st.warning if n_warn else st.success)(summary_line)
+if issues:
+    with st.expander("All input messages", expanded=bool(n_err)):
+        for i in issues:
+            text = f"{i.severity} · {i.scope} · **{i.code}**: {i.message}" + (f" ({i.source})" if i.source else "")
+            (st.error if i.severity == "E" else st.warning)(text)
+c1, c2 = st.columns([1, 3])
+save = c2.checkbox("Save the analysis to the local database", value=True, key="save_flag")
+if c1.button("Calculate", type="primary", disabled=n_err > 0, key="btn_calculate"):
+    ss["outcome"] = analysis_service.calculate(form, policy, save=save)
+
+outcome = ss.get("outcome")
+if outcome is not None:
+    if outcome.ok:
+        result_card.show(outcome.summary, outcome.analysis_id, outcome.issues)
+    else:
+        st.error(f"No result: {outcome.error}")
+        for i in outcome.errors:
+            st.error(f"{i.scope} · **{i.code}**: {i.message}")

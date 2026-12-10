@@ -2,7 +2,7 @@
 
 Engineering calculator for Level of Service following Indo-HCM 2017 (CSIR-CRRI) only.
 
-Status: **Chapter 6 (Signalized Intersections): Steps A-G signed off. Chapter 8 (Unsignalized Intersections): Steps A-G complete** (reference data, engine, worked-example validation, page, trace, charts, reports). Chapters 2-5, 7, 9 and 10 are not started.
+Status (2026-12-10): **all calculation chapters (2-10) are built.** Chapter 6 was signed off step by step; Chapters 8, 2-5, 7, 9 and 10 were completed under the decision authority Nikhil delegated on 2026-12-10, with every decision logged in `docs/DECISIONS_chNN.md`. Chapter 9 crosswalks and Chapter 10 take field-observed data because the manual has no predictive model for them.
 
 ## Layout
 - `src/indo_hcm/core/sources.py`: `SourceRef` (chapter, section, item, printed page, PDF page).
@@ -31,12 +31,22 @@ Status: **Chapter 6 (Signalized Intersections): Steps A-G signed off. Chapter 8 
 - Tests: `tests/refdata/test_ch08_*`, `tests/facilities/unsignalized/` (engine, inputs/policy, `test_ch08_manual_examples.py`), `tests/services/test_unsignalized_service.py`, `tests/reports/test_reports_ch08.py`, `tests/app/test_unsignalized_page.py`, `tests/architecture/test_chapter_isolation.py`.
 - `docs/VERIFICATION_ch08.md`, `docs/evidence/ch08/`, `docs/DECISIONS_ch08.md`.
 
+### Chapters 2, 3, 4, 5, 7, 9, 10 (shared facility framework)
+Each chapter has its own data, errata and registry (`refdata/chNN_*.py`, `chNN_errata.py`, `chNN_registry.py`) and its
+own engine folder (`engine/facilities/two_lane`, `multilane`, `expressway`, `urban`, `roundabout`, `pedestrian`,
+`reliability`: policy, inputs, calculate). The app pages use one shared page (`app/components/facility_page.py`) driven by
+`services/spec_chNN.py` (form fields and presets) and `services/examples_chNN.py` (worked examples). Reports, history
+and charts are shared (`services/facilities.py`). Tests: `tests/refdata/test_chNN_data.py`,
+`tests/facilities/<engine>/test_chNN_examples.py` and `test_chNN_engine.py`, plus
+`tests/services/test_facilities_generic.py` (every preset: calculate, save, read back, PDF/Excel, page).
+Decision logs and validation tables: `docs/DECISIONS_ch02.md` ... `docs/DECISIONS_ch10.md`.
+
 ## Run the app
 ```
 python -m pip install -e ".[app]"        # Streamlit, Plotly, ReportLab, OpenPyXL, kaleido
 streamlit run src/indo_hcm/app/Home.py
 ```
-Then open http://localhost:8501 and choose "Chapter 6: Signalized Intersections" or "Chapter 8: Unsignalized Intersections". Saved analyses go to
+Then open http://localhost:8501 and choose a chapter from the home page. Saved analyses go to
 `data/indo_hcm.db` under the folder you start from; set `INDO_HCM_DB=/path/file.db` to use another file.
 
 ## Run the tests

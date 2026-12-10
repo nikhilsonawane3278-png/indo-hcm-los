@@ -11,10 +11,18 @@ st.write("Level of Service calculations that follow the Indo-HCM 2017 manual (CS
          "No equation, coefficient, PCU value or LOS threshold is taken from any other manual.")
 
 about = catalog.about()
-st.subheader("Available now")
-st.page_link("pages/06_Signalized_Intersections.py", label="Chapter 6: Signalized Intersections", icon="🚦")
-st.page_link("pages/08_Unsignalized_Intersections.py", label="Chapter 8: Unsignalized Intersections", icon="🛑")
-st.caption("Chapters 2-5, 7, 9 and 10 are not started yet.")
+st.subheader("Chapters")
+PAGES = (("02_Two_Lane_Roads", "Chapter 2: Two-Lane Roads"), ("03_Multilane_Highways", "Chapter 3: Multilane Highways"),
+         ("04_Expressways", "Chapter 4: Expressways"), ("05_Urban_Roads", "Chapter 5: Urban Roads"),
+         ("06_Signalized_Intersections", "Chapter 6: Signalized Intersections"),
+         ("07_Roundabouts", "Chapter 7: Roundabouts"),
+         ("08_Unsignalized_Intersections", "Chapter 8: Unsignalized Intersections"),
+         ("09_Pedestrian_Facilities", "Chapter 9: Pedestrian Facilities"),
+         ("10_Travel_Time_Reliability", "Chapter 10: Travel Time Reliability (field data)"))
+for page, label in PAGES:
+    st.page_link(f"pages/{page}.py", label=label)
+st.caption("Chapter 1 (introduction) has no calculation. Chapter 9 crosswalks and Chapter 10 use field-observed "
+           "data because the manual gives no predictive model for them. Each chapter uses only its own data.")
 
 st.subheader("Versions")
 st.write(f"Engine {about['engine_version']} · reference data Chapter 6 {about['data_version']}, "

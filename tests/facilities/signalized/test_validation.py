@@ -63,6 +63,7 @@ ERROR_CASES = {
     "dup_move": replace_approach(BASE, groups=(group(id="A", movements=("L", "T"), width=4.0),
                                                group(id="B", movements=("T", "R"), width=3.0))),
     "unassigned": replace_approach(replace_group(BASE, movements=("L", "T")), volumes_pcu={"T": 600.0, "R": 48.0}),
+    "vol_zero": replace_approach(BASE, volumes_pcu={"T": 0.0}),  # Step F: Eq. 6.15 undefined (found by AppTest)
     "fbb_group": replace_approach(_two_groups(), bus_stop_within_75m=True, buses_per_hour=100.0),
 }
 

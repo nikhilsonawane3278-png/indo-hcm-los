@@ -405,7 +405,8 @@ def analyze(inp: SignalizedInput, policy: Chapter6Policy | None = None) -> Signa
         group_results.append(GroupResult(
             approach_id=a.id, group_id=g.id, movements=g.movements, phases=g.phases, v=r["v"], w=g.width,
             usf0=r["usf0"], fbb=r["fbb"], fbr=r["fbr"], fis=r["fis"], sf=r["sf"], g=r["g"], g_over_c=r["g"] / C,
-            capacity=r["c"], x=r["X"], flow_ratio=r["v"] / r["sf"], d1=d1, d2=d2, d3=d3, t=t, u=u, delay=d,
+            capacity=r["c"], x=r["X"], flow_ratio=r["v"] / r["sf"], d1=d1,
+            d1_adjusted=dl.adjusted_uniform_delay(d1), d2=d2, d3=d3, t=t, u=u, delay=d,
             los_delay=los_d, los_vc_guide=los_x))
 
     # B20 approach delay, B21 intersection delay, B22 LOS

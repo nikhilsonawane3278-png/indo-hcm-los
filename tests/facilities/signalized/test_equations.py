@@ -317,3 +317,20 @@ def test_eq_6_8_critical_vc_from_analysis():
     # XI = (720/5040 + 2000/5040) x 120/(120 - 12) = (2720/5040) x (120/108) = 0.599647...
     r = analyze(two_approach(lost_time=12.0))
     assert r.intersection.critical_vc == pytest.approx((2720 / 5040) * 120 / 108)
+
+
+# --------------------------------------------------------------------------- Step F: 0.9 d1 term stored
+def test_adjusted_uniform_delay_term_is_reported(trace):
+    k = registry.get("R6-13a")
+    assert dl.adjusted_uniform_delay(42.1875) == k.value * 42.1875
+    dl.control_delay(trace, "g", 42.1875, 7.5, 1.0)
+    assert "= 37.96875 + 7.5 + 1 =" in trace.steps[-1].substituted  # the 0.9 d1 term is shown
+
+
+def test_group_result_d1_adjusted_adds_up():
+    from indo_hcm.engine.facilities.signalized import analyze
+
+    from .manual_examples import EXAMPLE_POLICY, example_2
+    for g in analyze(example_2(), EXAMPLE_POLICY).groups:
+        assert g.d1_adjusted == registry.get("R6-13a").value * g.d1
+        assert g.d1_adjusted + g.d2 + g.d3 == g.delay

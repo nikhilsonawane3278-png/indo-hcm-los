@@ -10,8 +10,8 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-app = ["streamlit>=1.40"]
-dev = ["pytest>=8", "pytest-cov", "streamlit>=1.40"]
+app = ["streamlit>=1.40", "plotly>=5"]
+dev = ["pytest>=8", "pytest-cov", "streamlit>=1.40", "plotly>=5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

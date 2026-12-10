@@ -3,6 +3,8 @@ Minimal for Step E; the History page (filters, compare, duplicate) comes later."
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
 from typing import Any
 
 from indo_hcm.services.settings_service import FACILITY
@@ -24,6 +26,7 @@ def open_saved(analysis_id: int, db_path: str | None = None) -> dict[str, Any] |
     return {"id": rec.id, "title": rec.title, "form": rec.inputs, "policy": rec.policy, "outputs": rec.outputs,
             "los": rec.los, "primary_value": rec.primary_value, "status": rec.status,
             "warnings": [w.__dict__ for w in rec.warnings], "step_count": len(rec.steps),
+            "steps": [json.loads(json.dumps(asdict(s))) for s in rec.steps],
             "engine_version": rec.engine_version, "data_version": rec.data_version, "created_at": rec.created_at}
 
 

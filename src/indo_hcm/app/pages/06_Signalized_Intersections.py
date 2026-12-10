@@ -9,7 +9,7 @@ if str(_SRC) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from indo_hcm.app.components import result_card  # noqa: E402
+from indo_hcm.app.components import charts, result_card, step_view  # noqa: E402
 from indo_hcm.app.components import signalized_form as ui  # noqa: E402
 from indo_hcm.services import analysis_service, examples, history_service  # noqa: E402
 
@@ -23,6 +23,7 @@ def load_example(key: str) -> None:
     ui.load_into_state(preset["form"], preset["policy"])
     ss["preset"] = key
     ss.pop("outcome", None)
+    ss.pop("view", None)
 
 
 def open_saved(analysis_id: int) -> None:
@@ -32,14 +33,20 @@ def open_saved(analysis_id: int) -> None:
         ss["preset"] = None
         ss["opened"] = analysis_id
         ss.pop("outcome", None)
+        ss["view"] = saved_view(rec)
 
 
 def new_blank() -> None:
     from indo_hcm.services.settings_service import approved_default
     from indo_hcm.services.signalized_form import blank_form
     ui.load_into_state(blank_form(), approved_default())
-    for k in ("preset", "opened", "outcome"):
+    for k in ("preset", "opened", "outcome", "view"):
         ss.pop(k, None)
+
+
+def saved_view(rec: dict) -> dict:
+    return {"analysis_id": rec["id"], "outputs": rec["outputs"], "steps": rec["steps"],
+            "warnings": sum(w["level"] == "warning" for w in rec["warnings"])}
 
 
 st.title("Chapter 6: Signalized Intersections")
@@ -115,13 +122,29 @@ if issues:
 c1, c2 = st.columns([1, 3])
 save = c2.checkbox("Save the analysis to the local database", value=True, key="save_flag")
 if c1.button("Calculate", type="primary", disabled=n_err > 0, key="btn_calculate"):
-    ss["outcome"] = analysis_service.calculate(form, policy, save=save)
+    outcome = analysis_service.calculate(form, policy, save=save)
+    ss["outcome"] = outcome
+    if outcome.ok and outcome.analysis_id is not None:
+        ss["view"] = saved_view(history_service.open_saved(outcome.analysis_id))  # read back from SQLite
+    elif outcome.ok:
+        ss["view"] = {"analysis_id": None, "outputs": outcome.summary, "steps": outcome.steps,
+                      "warnings": len(outcome.warnings)}
+    else:
+        ss.pop("view", None)
 
 outcome = ss.get("outcome")
-if outcome is not None:
-    if outcome.ok:
-        result_card.show(outcome.summary, outcome.analysis_id, outcome.issues)
-    else:
-        st.error(f"No result: {outcome.error}")
-        for i in outcome.errors:
-            st.error(f"{i.scope} · **{i.code}**: {i.message}")
+if outcome is not None and not outcome.ok:
+    st.error(f"No result: {outcome.error}")
+    for i in outcome.errors:
+        st.error(f"{i.scope} · **{i.code}**: {i.message}")
+
+view = ss.get("view")
+if view is not None:
+    if ss.get("opened") == view["analysis_id"] and outcome is None:
+        st.info(f"Showing the stored result of analysis #{view['analysis_id']}.", icon="📂")
+    result_card.show(view["outputs"], view["analysis_id"], view["warnings"])
+    tab_trace, tab_charts = st.tabs(["Step-by-step calculation", "Charts"])
+    with tab_trace:
+        step_view.show(view["steps"])
+    with tab_charts:
+        charts.show(view["outputs"])

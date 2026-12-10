@@ -1,5 +1,4 @@
-"""Compact Chapter 6 result card. Values are rounded for display only (stored unrounded).
-The full step-by-step trace and charts are Step F."""
+"""Compact Chapter 6 result card. Values are rounded for display only (stored unrounded)."""
 
 from __future__ import annotations
 
@@ -10,7 +9,7 @@ def _r(x, n=1):
     return None if x is None else round(x, n)
 
 
-def show(summary: dict, analysis_id: int | None, issues) -> None:
+def show(summary: dict, analysis_id: int | None, warning_count: int) -> None:
     it = summary["intersection"]
     st.subheader("Result")
     c = st.columns(4)
@@ -37,11 +36,11 @@ def show(summary: dict, analysis_id: int | None, issues) -> None:
                 st.write(f"**{k}**: {v}")
     if summary["errata_cited"]:
         st.caption("Manual errata cited: " + ", ".join(summary["errata_cited"]))
-    warns = [i for i in issues if i.severity == "W"]
-    if warns:
-        st.caption(f"{len(warns)} warning(s) apply to this result (listed with the inputs above).")
-    st.info(f"{summary['step_count']} calculation steps are recorded with equation, inputs, source page and "
-            "settings. The expandable step-by-step view and charts come in Step F.", icon="ℹ️")
+    if warning_count:
+        st.caption(f"{warning_count} warning(s) apply to this result.")
     if analysis_id is not None:
-        st.success(f"Saved as analysis #{analysis_id}.", icon="💾")
+        st.success(f"Saved as analysis #{analysis_id}. The trace and charts below are read back from the database.",
+                   icon="💾")
+    else:
+        st.caption("Not saved: the trace and charts below are the records the save would have written.")
     st.caption(f"{summary['method']} · reference data {summary['refdata_version']}")

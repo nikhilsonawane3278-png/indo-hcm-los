@@ -260,6 +260,12 @@ def validate(inp: SignalizedInput, policy: Chapter6Policy) -> list[Issue]:
                     and sum((a.volumes_classified or {})[m].values()) > 0]
         if missing:
             E("unassigned", f"Movements with volume but no group: {sorted(set(missing))}.", sc)
+        total_volume = sum((a.volumes_pcu or {}).values()) + sum(
+            n for by_cls in (a.volumes_classified or {}).values() for n in by_cls.values())
+        if total_volume <= 0:
+            E("vol_zero", "The approach has no volume. Eq. 6.15 weights group delays by volume, so it is "
+                          "undefined for an approach with zero volume; enter its volumes or remove the approach.",
+              sc, src=registry.get("Eq 6.15").source.cite())
         gsum = sum(g.width for g in a.groups)
         if a.groups and abs(gsum - a.width) > 1e-9:
             W("gw_sum", f"Sum of group widths {gsum} m differs from approach width {a.width} m.", sc)

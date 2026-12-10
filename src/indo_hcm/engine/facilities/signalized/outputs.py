@@ -28,6 +28,7 @@ class GroupResult:
     x: float
     flow_ratio: float
     d1: float
+    d1_adjusted: float  # 0.9 d1, the first term of Eq. 6.9
     d2: float
     d3: float
     t: float

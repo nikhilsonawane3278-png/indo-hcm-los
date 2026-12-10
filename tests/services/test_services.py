@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -200,7 +201,7 @@ def test_saved_record_holds_trace_warnings_policy_and_versions(db_path):
     p = ex("6.10.2")
     out = A.calculate(p["form"], p["policy"], title="Ex 2")
     res = analyze(examples.example_2(), examples.EXAMPLE_POLICY)
-    with sqlite3.connect(db_path) as c:
+    with closing(sqlite3.connect(db_path)) as c:
         row = c.execute("SELECT title, los, status, data_version FROM analyses WHERE id = ?",
                         (out.analysis_id,)).fetchone()
         steps = c.execute("SELECT COUNT(*), SUM(is_final) FROM calculation_steps WHERE analysis_id = ?",
@@ -230,3 +231,20 @@ def test_history_delete_and_missing(db_path):
     assert history_service.open_saved(aid)["step_count"] > 0
     assert history_service.delete_saved(aid)
     assert history_service.open_saved(aid) is None
+
+
+def test_zero_volume_approach_is_an_input_error_not_a_crash(db_path):
+    """Found in Step F: a blank form approach with no volume made Eq. 6.15 divide by zero."""
+    form = sf.blank_form()
+    form["name"] = "Zero"
+    assert "vol_zero" in {i.code for i in A.check(form) if i.severity == "E"}
+    out = A.calculate(form)
+    assert not out.ok and "vol_zero" in {i.code for i in out.errors} and history_service.list_saved() == []
+
+
+def test_unexpected_arithmetic_stop_is_reported(db_path, monkeypatch):
+    def boom(*a, **k):
+        raise ZeroDivisionError("division by zero")
+    monkeypatch.setattr(A, "analyze", boom)
+    out = A.calculate(ex("6.10.1")["form"])
+    assert not out.ok and out.errors[0].code == "arithmetic" and history_service.list_saved() == []

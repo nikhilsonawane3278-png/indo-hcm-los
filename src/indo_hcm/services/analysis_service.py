@@ -7,7 +7,8 @@ calculate() -> validate, run the engine, and (by default) save analysis, steps a
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+import json
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 import indo_hcm
@@ -43,6 +44,7 @@ class Outcome:
     issues: list[IssueView]
     summary: dict[str, Any] | None = None  # outputs (unrounded) when ok
     analysis_id: int | None = None  # set when saved
+    steps: list[dict[str, Any]] = field(default_factory=list)  # the trace as saved (or as it would be saved)
     error: str = ""  # why no result: input errors or a calculation stop (E6-18)
 
     @property
@@ -117,6 +119,11 @@ def _record(form, policy, result, title) -> repository.AnalysisRecord:
         warnings=warnings + notes)
 
 
+def step_dicts(steps) -> list[dict[str, Any]]:
+    """Plain JSON-shaped step records (the same shape history_service returns from SQLite)."""
+    return [json.loads(json.dumps(asdict(s))) for s in steps]
+
+
 def calculate(form: dict[str, Any], policy: dict[str, str] | None = None, save: bool = True,
               title: str | None = None, db_path: str | None = None, project_id: int | None = None,
               parent_id: int | None = None) -> Outcome:
@@ -132,9 +139,13 @@ def calculate(form: dict[str, Any], policy: dict[str, str] | None = None, save: 
     except CalculationError as e:
         issues = [_view(i) for i in validate(inp, pol)] + [_view(e.issue)]
         return Outcome(False, issues, error=str(e))
-    outcome = Outcome(True, [_view(i) for i in result.issues], summary=summarise(result))
+    except ArithmeticError as e:  # not expected after validation: report it, never show a number
+        return Outcome(False, [IssueView("E", "arithmetic", f"Calculation stopped: {e}.")],
+                       error=f"Calculation stopped: {e}.")
+    rec = replace(_record(form, pol, result, title), project_id=project_id, parent_id=parent_id)
+    outcome = Outcome(True, [_view(i) for i in result.issues], summary=rec.outputs,
+                      steps=step_dicts(rec.steps))
     if save:
-        rec = replace(_record(form, pol, result, title), project_id=project_id, parent_id=parent_id)
         with connection(db_path) as conn:
             outcome.analysis_id = repository.save_analysis(conn, rec)
     return outcome

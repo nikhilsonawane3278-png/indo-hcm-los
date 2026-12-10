@@ -124,15 +124,22 @@ def initial_queue_delay(trace: StepTrace, scope: str, Qb: float, u: float, t: fl
     return d3
 
 
+def adjusted_uniform_delay(d1: float) -> float:
+    """The first term of Eq. 6.9, 0.9 d1 (R6-13a). Reported separately for the delay breakdown chart."""
+    return registry.get("R6-13a").value * d1
+
+
 def control_delay(trace: StepTrace, scope: str, d1: float, d2: float, d3: float) -> float:
     """B19, Eq. 6.9: d = 0.9 d1 + d2 + d3."""
     k = registry.get("R6-13a")
-    d = k.value * d1 + d2 + d3
+    d1_term = adjusted_uniform_delay(d1)
+    d = d1_term + d2 + d3
     eq = _eq("Eq 6.9")
     trace.add(step_id="B19", name="Control delay d", scope=scope, reference=eq.id, formula=eq.latex,
               inputs=[TraceInput("d1", d1, "s/PCU", "step B15"), TraceInput("d2", d2, "s/PCU", "step B16"),
                       TraceInput("d3", d3, "s/PCU", "step B18"), TraceInput("0.9", k.value, "-", k.id)],
-              substituted=f"{k.printed} x {fmt(d1)} + {fmt(d2)} + {fmt(d3)} = {fmt(d)}",
+              substituted=f"{k.printed} x {fmt(d1)} + {fmt(d2)} + {fmt(d3)} = {fmt(d1_term)} + {fmt(d2)} + "
+                          f"{fmt(d3)} = {fmt(d)}",
               result=d, unit="s/PCU", source=eq.source.cite(), refdata_ids=(k.id, eq.id), is_final=True)
     return d
 

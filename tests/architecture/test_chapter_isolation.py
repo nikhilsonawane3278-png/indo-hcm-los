@@ -99,7 +99,8 @@ LATER = {3: ("ch03_multilane", "ch03_errata", "ch03_registry", "multilane"),
          5: ("ch05_urban_roads", "ch05_errata", "ch05_registry", "urban"),
          2: ("ch02_two_lane", "ch02_errata", "ch02_registry", "two_lane"),
          7: ("ch07_roundabouts", "ch07_errata", "ch07_registry", "roundabout"),
-         9: ("ch09_pedestrian", "ch09_errata", "ch09_registry", "pedestrian")}
+         9: ("ch09_pedestrian", "ch09_errata", "ch09_registry", "pedestrian"),
+         10: ("ch10_reliability", "ch10_errata", "ch10_registry", "reliability")}
 _REFDATA_ALL = {f"indo_hcm.refdata.{m}" for mods in LATER.values() for m in mods[:3]} | CH6_MODULES | CH8_MODULES
 _ENGINES_ALL = {"signalized", "unsignalized", *(mods[3] for mods in LATER.values())}
 

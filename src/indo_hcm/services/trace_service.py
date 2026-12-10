@@ -98,6 +98,16 @@ def chart_data(outputs: dict[str, Any]) -> dict[str, Any]:
                "d1_adjusted": g.get("d1_adjusted"), "d2": g["d2"], "d3": g["d3"], "delay": g["delay"],
                "los_delay": g["los_delay"], "x": g["x"], "capacity": g["capacity"], "v": g["v"],
                "los_vc_guide": g["los_vc_guide"]} for g in outputs["groups"]]
-    return {"groups": groups, "delay_bands": _bands("R6-14"), "vc_bands": _bands("R6-15"),
+    delay_t, vc_t = _bands("R6-14"), _bands("R6-15")
+    s6 = outputs.get("settings_used", {}).get("S6", "los_boundary=worse").split("=")[1]
+    return {"groups": groups, "delay_bands": delay_t, "vc_bands": vc_t,
             "breakdown_available": all(g["d1_adjusted"] is not None for g in groups),
-            "settings_used": outputs.get("settings_used", {})}
+            "settings_used": outputs.get("settings_used", {}),
+            "delay_caption": f"Bands: {delay_t['table']} ({delay_t['source']}), printed without inequality signs "
+                             f"for A to E; a value on a boundary takes the {s6} LOS (S6, E6-11). Labels show d and "
+                             "its LOS.",
+            "vc_caption": f"Bands: {vc_t['table']} ({vc_t['source']}). The manual gives this table 'as a guide' "
+                          "with no one-to-one correspondence to Table 6.7; X above 1 is read as a demand-capacity "
+                          "ratio (Table 6.8 footnote). Unshaded strips are gaps between printed bands (S6).",
+            "breakdown_missing_note": "This analysis was saved before the delay terms were stored separately. "
+                                      "Calculate it again to see the delay breakdown."}

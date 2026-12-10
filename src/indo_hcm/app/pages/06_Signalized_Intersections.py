@@ -11,7 +11,7 @@ import streamlit as st  # noqa: E402
 
 from indo_hcm.app.components import charts, result_card, step_view  # noqa: E402
 from indo_hcm.app.components import signalized_form as ui  # noqa: E402
-from indo_hcm.services import analysis_service, examples, history_service  # noqa: E402
+from indo_hcm.services import analysis_service, examples, history_service, report_service  # noqa: E402
 
 st.set_page_config(page_title="Ch 6 Signalized Intersections", layout="wide")
 ss = st.session_state
@@ -47,6 +47,40 @@ def new_blank() -> None:
 def saved_view(rec: dict) -> dict:
     return {"analysis_id": rec["id"], "outputs": rec["outputs"], "steps": rec["steps"],
             "warnings": sum(w["level"] == "warning" for w in rec["warnings"])}
+
+
+def prepare_reports(analysis_id: int) -> None:
+    try:
+        ss["reports"] = {"analysis_id": analysis_id, "files": report_service.export_both(analysis_id)}
+    except Exception as exc:  # shown to the user; nothing is half-logged because export_both logs per file
+        ss["reports"] = {"analysis_id": analysis_id, "error": f"{type(exc).__name__}: {exc}"}
+
+
+def reports_panel(analysis_id) -> None:
+    st.subheader("PDF and Excel reports")
+    if analysis_id is None:
+        st.caption("Reports are generated from the saved analysis only. Tick 'Save the analysis' and calculate "
+                   "again to produce them.")
+        return
+    st.caption(f"Both reports are built from analysis #{analysis_id} as stored in the database (inputs, settings, "
+               "full step trace, warnings, errata and references), not from the form on screen. Each export is "
+               "logged.")
+    st.button("Prepare PDF and Excel reports", key="btn_reports", on_click=prepare_reports, args=(analysis_id,),
+              type="primary")
+    rep = ss.get("reports")
+    if not rep or rep["analysis_id"] != analysis_id:
+        return
+    if "error" in rep:
+        st.error(f"Report generation failed: {rep['error']}")
+        return
+    c1, c2 = st.columns(2)
+    pdf, xlsx = rep["files"]["pdf"], rep["files"]["xlsx"]
+    c1.download_button("Download PDF report", pdf["data"], file_name=pdf["file_name"], mime=pdf["mime"],
+                       key="dl_pdf", on_click="ignore")
+    c2.download_button("Download Excel report", xlsx["data"], file_name=xlsx["file_name"], mime=xlsx["mime"],
+                       key="dl_xlsx", on_click="ignore")
+    st.caption(f"Saved copies: {pdf['path']} and {xlsx['path']} (export log ids {pdf['export_id']}, "
+               f"{xlsx['export_id']}).")
 
 
 st.title("Chapter 6: Signalized Intersections")
@@ -143,8 +177,10 @@ if view is not None:
     if ss.get("opened") == view["analysis_id"] and outcome is None:
         st.info(f"Showing the stored result of analysis #{view['analysis_id']}.", icon="📂")
     result_card.show(view["outputs"], view["analysis_id"], view["warnings"])
-    tab_trace, tab_charts = st.tabs(["Step-by-step calculation", "Charts"])
+    tab_trace, tab_charts, tab_reports = st.tabs(["Step-by-step calculation", "Charts", "Reports"])
     with tab_trace:
         step_view.show(view["steps"])
     with tab_charts:
         charts.show(view["outputs"])
+    with tab_reports:
+        reports_panel(view["analysis_id"])

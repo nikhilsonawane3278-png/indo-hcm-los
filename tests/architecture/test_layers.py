@@ -56,3 +56,17 @@ def test_only_storage_writes_sql():
     for path in files("services") + files("app"):
         text = path.read_text(encoding="utf-8")
         assert "execute(" not in text, path
+
+
+@pytest.mark.parametrize("path", files("reports"), ids=lambda p: str(p.relative_to(SRC)))
+def test_reports_depend_on_no_other_layer(path):
+    mods = _modules(path)
+    assert not any(m.startswith(("indo_hcm.engine", "indo_hcm.refdata", "indo_hcm.storage", "indo_hcm.services",
+                                 "indo_hcm.app")) for m in mods)
+    assert not {m.split(".")[0] for m in mods} & {"streamlit", "sqlite3"}
+
+
+@pytest.mark.parametrize("path", files("engine") + files("refdata") + files("core"),
+                         ids=lambda p: str(p.relative_to(SRC)))
+def test_engine_refdata_core_free_of_report_libraries(path):
+    assert not {m.split(".")[0] for m in _modules(path)} & {"reportlab", "openpyxl", "plotly", "kaleido"}

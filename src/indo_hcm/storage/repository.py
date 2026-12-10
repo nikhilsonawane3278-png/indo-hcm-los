@@ -208,3 +208,27 @@ def delete_analysis(conn: sqlite3.Connection, analysis_id: int) -> bool:
     with conn:
         cur = conn.execute("DELETE FROM analyses WHERE id = ?", (analysis_id,))
     return cur.rowcount == 1
+
+
+# --- report exports -------------------------------------------------------------------------
+
+FORMATS = ("pdf", "xlsx")
+
+
+def log_export(conn: sqlite3.Connection, analysis_id: int, fmt: str, file_path: str) -> int:
+    if fmt not in FORMATS:
+        raise ValueError(f"format must be one of {FORMATS}")
+    with conn:
+        cur = conn.execute("INSERT INTO report_exports (analysis_id, format, file_path, created_at) VALUES (?,?,?,?)",
+                           (analysis_id, fmt, file_path, now()))
+    return cur.lastrowid
+
+
+def list_exports(conn: sqlite3.Connection, analysis_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute("SELECT * FROM report_exports WHERE analysis_id = ? ORDER BY id",
+                                          (analysis_id,))]
+
+
+def get_project(conn: sqlite3.Connection, project_id: int) -> dict[str, Any] | None:
+    r = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+    return None if r is None else dict(r)

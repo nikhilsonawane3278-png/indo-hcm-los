@@ -31,7 +31,8 @@ class SourceRef:
         if not self.item:
             raise ValueError("SourceRef.item must not be empty")
         chap, _, num = self.manual_page.partition("-")
-        if chap != str(self.chapter) or not num.isdigit():
+        front_matter = self.manual_page and set(self.manual_page) <= set("ivxlc")  # Executive Summary pages
+        if not front_matter and (chap != str(self.chapter) or not num.isdigit()):
             raise ValueError(
                 f"manual_page {self.manual_page!r} does not match chapter {self.chapter}"
             )

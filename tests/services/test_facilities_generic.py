@@ -73,7 +73,8 @@ def test_history_and_isolation(db_path, key):
 def test_form_errors_and_failed_calculation(db_path, key):
     sp = F.SPECS[key]
     form = F.preset_form(sp, next(iter(sp.presets)))
-    num = next(f for f in sp.fields if f.kind == "number" and f.key in form and not f.show_if)
+    num = next(f for f in sp.fields if f.kind == "number" and f.key in form
+               and all(form.get(k) in v for k, v in f.show_if.items()))
     form[num.key] = "abc"
     assert [i.code for i in F.check(sp, form)] == ["form"]
     out = F.calculate(sp, form)

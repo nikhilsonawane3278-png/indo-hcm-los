@@ -94,7 +94,8 @@ def test_chapter_8_services_reports_and_page_use_no_chapter_6_data_or_engine(pat
 
 
 # Chapters built after Chapter 8: each chapter's data, errata, registry and engine read only that chapter.
-LATER = {3: ("ch03_multilane", "ch03_errata", "ch03_registry", "multilane")}
+LATER = {3: ("ch03_multilane", "ch03_errata", "ch03_registry", "multilane"),
+         4: ("ch04_expressways", "ch04_errata", "ch04_registry", "expressway")}
 _REFDATA_ALL = {f"indo_hcm.refdata.{m}" for mods in LATER.values() for m in mods[:3]} | CH6_MODULES | CH8_MODULES
 _ENGINES_ALL = {"signalized", "unsignalized", *(mods[3] for mods in LATER.values())}
 

@@ -91,3 +91,27 @@ def test_chapter_8_services_reports_and_page_use_no_chapter_6_data_or_engine(pat
     assert not mods & CH6_MODULES
     assert not any(m.startswith("indo_hcm.engine.facilities.signalized") or m.startswith("indo_hcm.engine.policy")
                    or m.endswith("trace_service") or m.endswith("settings_service") for m in mods)
+
+
+# Chapters built after Chapter 8: each chapter's data, errata, registry and engine read only that chapter.
+LATER = {3: ("ch03_multilane", "ch03_errata", "ch03_registry", "multilane")}
+_REFDATA_ALL = {f"indo_hcm.refdata.{m}" for mods in LATER.values() for m in mods[:3]} | CH6_MODULES | CH8_MODULES
+_ENGINES_ALL = {"signalized", "unsignalized", *(mods[3] for mods in LATER.values())}
+
+
+def _later_files():
+    for ch, (data, errata, reg_, engine) in LATER.items():
+        files = [REFDATA / f"{data}.py", REFDATA / f"{errata}.py", REFDATA / f"{reg_}.py",
+                 *sorted((SRC / "engine" / "facilities" / engine).glob("*.py"))]
+        for f in files:
+            yield ch, f
+
+
+@pytest.mark.parametrize("ch,path", list(_later_files()), ids=lambda x: getattr(x, "name", str(x)))
+def test_later_chapters_read_only_their_own_data(ch, path):
+    data, errata, reg_, engine = LATER[ch]
+    own = {f"indo_hcm.refdata.{m}" for m in (data, errata, reg_)}
+    mods = _imported_modules(path)
+    assert not (mods & _REFDATA_ALL) - own
+    for other in _ENGINES_ALL - {engine}:
+        assert not any(m.startswith(f"indo_hcm.engine.facilities.{other}") for m in mods)

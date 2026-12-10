@@ -318,3 +318,88 @@ class GridTable:
         if self.is_blank(row, column):
             return None
         return num(self.cells[(row, column)])
+
+
+# ---------------------------------------------------------------------------
+# Structures added for the segment chapters (2-5) and later chapters. Chapter-neutral.
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class RangeValue:
+    """A value printed as a range plus a recommended single value (e.g. a PCU 'Range' and 'Median')."""
+
+    key: str
+    label_as_printed: str
+    range_printed: str  # e.g. "1.4 - 1.5", "-" when no range is printed
+    value_printed: str  # e.g. "1.45"
+
+    @property
+    def value(self) -> float:
+        return num(self.value_printed)
+
+
+@dataclass(frozen=True)
+class ValueSet:
+    """A set of printed values for one facility variant (e.g. Table 3.4 medians for six-lane roads)."""
+
+    id: str
+    name: str
+    variant: str
+    unit: str
+    source: SourceRef
+    entries: tuple[RangeValue, ...]
+    notes: tuple[str, ...] = ()
+    errata: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        keys = [e.key for e in self.entries]
+        if len(set(keys)) != len(keys):
+            raise ValueError(f"{self.id}: duplicate key")
+
+    def get(self, key: str) -> RangeValue | None:
+        return next((e for e in self.entries if e.key == key), None)
+
+
+@dataclass(frozen=True)
+class LinearTerm:
+    variable: str  # e.g. "p_BC", "1/N", "IRI"
+    coefficient_printed: str  # signed, e.g. "-1.5"
+
+    @property
+    def coefficient(self) -> float:
+        return num(self.coefficient_printed)
+
+
+@dataclass(frozen=True)
+class LinearModel:
+    """A printed linear equation y = constant + sum(coefficient x variable), coefficients as printed."""
+
+    id: str
+    name: str
+    equation_id: str
+    variant: str
+    printed: str
+    result: str
+    result_unit: str
+    constant_printed: str
+    terms: tuple[LinearTerm, ...]
+    source: SourceRef
+    notes: tuple[str, ...] = ()
+    errata: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        names = [t.variable for t in self.terms]
+        if len(set(names)) != len(names):
+            raise ValueError(f"{self.id}: a variable appears twice")
+
+    @property
+    def constant(self) -> float:
+        return num(self.constant_printed)
+
+    def coefficient(self, variable: str) -> float:
+        for t in self.terms:
+            if t.variable == variable:
+                return t.coefficient
+        raise KeyError(f"{self.id} has no term in {variable}")
+
+    def variables(self) -> tuple[str, ...]:
+        return tuple(t.variable for t in self.terms)

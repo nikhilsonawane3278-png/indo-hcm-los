@@ -69,3 +69,13 @@ def ch8(item: str, page: int, section: str | None = None, note: str | None = Non
         section=section,
         note=note,
     )
+
+
+# PDF page of printed page "n-1" minus one, per chapter (checked against the page footers).
+PDF_OFFSETS = {2: 49, 3: 87, 4: 129, 5: 173, 6: 219, 7: 272, 8: 309, 9: 344, 10: 387}
+
+
+def ref(chapter: int, item: str, page: int, section: str | None = None, note: str | None = None) -> SourceRef:
+    """Reference to printed page "chapter-page" of any chapter (Chapters 2-5, 7, 9, 10 use this)."""
+    return SourceRef(chapter=chapter, item=item, manual_page=f"{chapter}-{page}",
+                     pdf_page=PDF_OFFSETS[chapter] + page, section=section, note=note)

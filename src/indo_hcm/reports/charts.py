@@ -133,3 +133,31 @@ def figures_ch08(data: dict[str, Any]) -> dict[str, go.Figure]:
     if not data["movements"]:
         return {}
     return {"vc": vc_by_movement(data), "capacity": demand_vs_capacity(data)}
+
+
+# --------------------------------------------------------------------------- later chapters (generic series)
+def series_figure(c: dict[str, Any]) -> go.Figure:
+    """One stored chart series (services.facilities.chart_data) with its printed bands, if any."""
+    fig = go.Figure()
+    labels = list(c["labels"])
+    if c.get("second_values"):
+        for colour, vals, name in ((SERIES[0], c["values"], c.get("first_name") or c["y_label"]),
+                                   (SERIES[1], c["second_values"], c.get("second_name") or "")):
+            fig.add_bar(x=labels, y=list(vals), name=name, marker={"color": colour},
+                        hovertemplate=f"%{{x}}<br>{name}: %{{y:.3g}}<extra></extra>")
+        fig.update_layout(barmode="group", bargap=0.35, bargroupgap=0.08)
+        fig.update_traces(selector={"type": "bar"}, marker_line={"color": "white", "width": 2})
+        return _layout(fig, c["title"], c["x_label"], c["y_label"])
+    fig.add_bar(x=labels, y=list(c["values"]), marker={"color": POINT}, showlegend=False,
+                text=[format(v, ".3g") for v in c["values"]], textposition="outside", textfont={"color": TEXT},
+                hovertemplate=f"%{{x}}<br>{c['y_label']}: %{{y:.4g}}<extra></extra>")
+    fig.update_layout(bargap=0.6)
+    if c.get("bands"):
+        top = _top(list(c["values"]), c["bands"])
+        _add_bands(fig, c["bands"], top)
+        fig.update_yaxes(range=[0, top])
+    return _layout(fig, c["title"], c["x_label"], c["y_label"])
+
+
+def figures_generic(series: list[dict[str, Any]]) -> dict[str, go.Figure]:
+    return {c["key"]: series_figure(c) for c in series}

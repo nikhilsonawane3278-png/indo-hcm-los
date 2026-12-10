@@ -20,10 +20,16 @@ ALLOWED_LITERALS = {0, 1, 2, 100}
 CALC_MODULES = [
     ENGINE / "common" / "flow.py",
     ENGINE / "common" / "lookup.py",
+    ENGINE / "common" / "settings.py",
+    ENGINE / "common" / "result.py",
     ENGINE / "facilities" / "signalized" / "calculate.py",
     ENGINE / "facilities" / "signalized" / "delay.py",
     ENGINE / "facilities" / "signalized" / "movement_groups.py",
 ]
+# Chapters built after Chapter 8 follow the same rule for their calculation and input modules.
+LATER_CHAPTER_DIRS = ("multilane",)
+CALC_MODULES += [p for d in LATER_CHAPTER_DIRS for p in sorted((ENGINE / "facilities" / d).glob("*.py"))
+                 if p.name not in ("__init__.py", "outputs.py", "policy.py")]
 ENGINE_FILES = sorted(ENGINE.rglob("*.py"))
 
 
@@ -59,4 +65,6 @@ def test_no_hardcoded_manual_values(path):
 def test_calc_modules_list_is_complete():
     on_disk = {p for p in ENGINE_FILES if p.parent.name in ("common", "signalized")
                and p.name not in ("__init__.py", "inputs.py", "outputs.py")}
+    on_disk |= {p for p in ENGINE_FILES if p.parent.name in LATER_CHAPTER_DIRS
+                and p.name not in ("__init__.py", "outputs.py", "policy.py")}
     assert on_disk == set(CALC_MODULES)

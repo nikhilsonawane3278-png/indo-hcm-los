@@ -11,11 +11,11 @@ if str(_SRC) not in sys.path:
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from indo_hcm.app.components import step_view  # noqa: E402
+from indo_hcm.app.components import step_view, theme  # noqa: E402
 from indo_hcm.services import report_ch08  # noqa: E402
 from indo_hcm.services import unsignalized as svc  # noqa: E402
 
-st.set_page_config(page_title="Ch 8 Unsignalized Intersections", layout="wide")
+theme.setup("Ch 8 Unsignalized Intersections", "🛑")
 ss = st.session_state
 TRI = {"not stated": None, "yes": True, "no": False}
 TRI_BACK = {v: k for k, v in TRI.items()}
@@ -90,9 +90,10 @@ with st.sidebar:
     else:
         st.caption("No saved Chapter 8 analyses yet.")
 
+theme.hero("Indo-HCM 2017 · Chapter 8", "Chapter 8 only (two-way stop/uncontrolled, Movements 1-12, Eq. 8.1-8.14, "
+           "Tables 8.1-8.9). LOS is given per movement from v/c (Table 8.9); the manual defines no intersection LOS.",
+           icon="🛑", chips=("Movement LOS (Table 8.9)", "Gap acceptance", "Settings S8-1 to S8-14"))
 st.title("Chapter 8: Unsignalized Intersections")
-st.caption("Indo-HCM 2017, Chapter 8 only (two-way stop/uncontrolled, Movements 1-12, Eq. 8.1-8.14, Tables "
-           "8.1-8.9). LOS is given per movement from v/c (Table 8.9); the manual defines no intersection LOS.")
 if ss.get("ch8_preset"):
     st.info(f"Loaded {presets[ss['ch8_preset']]}. 'All heavy vehicles' of the example are entered as 2/3-axle HCV "
             "with the example's PCU 2.34 as a site-specific value (validation only, E8-04).", icon="📘")
@@ -123,7 +124,7 @@ with st.expander("Interpretation settings S8-1 to S8-14 (approved defaults loade
                                                          if changed else "none"))
 
 # --------------------------------------------------------------------------- 1. intersection
-st.subheader("1. Intersection")
+theme.section(1, "Intersection", "Legs, major road configuration and channelisation")
 c = st.columns(3)
 form["name"] = c[0].text_input("Name", form["name"], key=f"ch8_name_{V}")
 form["location"] = c[1].text_input("Location", form["location"], key=f"ch8_loc_{V}")
@@ -141,7 +142,7 @@ for col, fld, label in ((c[2], "lt3_channelized", "Movement 3 left turn channeli
                                   key=f"ch8_{fld}_{V}", help=help_.get(fld))]
 
 # --------------------------------------------------------------------------- 2. base conditions
-st.subheader("2. Base conditions (Sec. 8.3)")
+theme.section(2, "Base conditions", "Sec. 8.3")
 bc_cols = st.columns(4)
 for n, b in enumerate(svc.base_conditions()):
     cur = TRI_BACK[form["base_conditions"].get(b["id"])]
@@ -149,7 +150,7 @@ for n, b in enumerate(svc.base_conditions()):
         f"{b['id']}: {b['text']}", list(TRI), index=list(TRI).index(cur), key=f"ch8_bc_{b['id']}_{V}")]
 
 # --------------------------------------------------------------------------- 3. volumes
-st.subheader("3. Classified turning volumes (veh/h)")
+theme.section(3, "Classified turning volumes", "Vehicles per hour by class and movement")
 moves = svc.movement_list(form["legs"])
 rows = {m["label"]: {cl["key"]: form["volumes"].get(str(m["number"]), {}).get(cl["key"], 0) for cl in CLASSES}
         for m in moves}
@@ -181,8 +182,8 @@ with st.expander("Site-specific values (Annexure 8A critical gap, Annexure 8B PC
 ss["ch8_form"], ss["ch8_policy"] = form, policy
 
 # --------------------------------------------------------------------------- 4. check and calculate
-st.divider()
-st.subheader("4. Check and calculate")
+
+theme.section(4, "Check and calculate", "Inputs are checked on every change")
 issues = svc.check(form, policy)
 n_err = sum(i.severity == "E" for i in issues)
 n_warn = len(issues) - n_err
@@ -216,17 +217,20 @@ if outcome is not None and not outcome.ok:
 view = ss.get("ch8_view")
 if view is not None:
     out = view["outputs"]
-    st.subheader("Result")
+    theme.section("★", "Result", out["method"])
+    theme.los_banner(out["critical_los"], "LOS of the critical movement (Table 8.9)",
+                     f"Movement {out['critical_movement'] or '-'} · highest v/c "
+                     + ("-" if out["critical_vc"] is None else f"{out['critical_vc']:.2f}"))
     c = st.columns(3)
     c[0].metric("Critical movement (highest v/c)", out["critical_movement"] or "-")
     c[1].metric("Highest v/c", "-" if out["critical_vc"] is None else f"{out['critical_vc']:.2f}")
     c[2].metric("LOS of that movement (Table 8.9)", out["critical_los"] or "-")
     st.caption(out["intersection_los_note"])
-    st.dataframe([{"Movement": m["movement"], "Rank": m["rank"], "Status": m["status"], "v (PCU/h)": fmt(m["v"], 1),
+    st.dataframe(theme.style_los_column(pd.DataFrame([{"Movement": m["movement"], "Rank": m["rank"], "Status": m["status"], "v (PCU/h)": fmt(m["v"], 1),
                    "Vc (PCU/h)": fmt(m["vc"], 1), "Vc equation": m["vc_reference"], "PLV": fmt(m["plv"]),
                    "tc (s)": fmt(m["tc"]), "tf (s)": fmt(m["tf"]), "c (PCU/h)": fmt(m["capacity"], 0),
                    "v/c": fmt(m["vc_ratio"], 3), "LOS": m["los"] or "-", "Note": m["note"] or ""}
-                  for m in out["movements"]], hide_index=True)
+                  for m in out["movements"]]).astype(str)), hide_index=True, width="stretch")
     st.caption("Settings used: " + "; ".join(f"{k} {v}" for k, v in out["settings_used"].items()))
     if out["interpretations"]:
         with st.expander("Interpretations disclosed"):
@@ -249,12 +253,12 @@ if view is not None:
         if not figs:
             st.info("No movement was computed, so there is nothing to chart.")
         else:
-            st.plotly_chart(figs["vc"], key="ch8_chart_vc", width="stretch")
+            st.plotly_chart(theme.style_fig(figs["vc"]), key="ch8_chart_vc", width="stretch")
             st.caption(data["vc_caption"])
-            st.plotly_chart(figs["capacity"], key="ch8_chart_cap", width="stretch")
+            st.plotly_chart(theme.style_fig(figs["capacity"]), key="ch8_chart_cap", width="stretch")
             st.caption(data["capacity_caption"])
     with tab_reports:
-        st.subheader("PDF and Excel reports")
+        st.markdown("#### PDF and Excel reports")
         aid = view["analysis_id"]
         if aid is None:
             st.caption("Reports are generated from the saved analysis only. Tick 'Save the analysis' and calculate "

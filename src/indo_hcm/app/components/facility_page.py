@@ -8,7 +8,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from indo_hcm.app.components import step_view
+from indo_hcm.app.components import step_view, theme
 from indo_hcm.services import facilities as F
 from indo_hcm.services import report_generic
 
@@ -80,9 +80,12 @@ def render(key: str) -> None:
         else:
             st.caption("No saved analyses yet.")
 
+    icon = next((c[3] for c in theme.CHAPTERS if c[0] == sp.chapter), "📐")
+    theme.hero(f"Indo-HCM 2017 · Chapter {sp.chapter}",
+               f"Chapter {sp.chapter} only. Every value used comes from the chapter's reference data with its "
+               "source; interpretations are listed in the settings panel.", icon=icon,
+               chips=("Live input check", "Step-by-step trace", "PDF & Excel export"))
     st.title(sp.title)
-    st.caption(f"Indo-HCM 2017, Chapter {sp.chapter} only. Every value used comes from the chapter's reference data "
-               "with its source; interpretations are listed in the settings panel.")
     if ss.get(p + "preset"):
         k = ss[p + "preset"]
         st.info(f"Loaded {pres[k]}. " + sp.preset_notes.get(k, ""), icon="📘")
@@ -100,6 +103,8 @@ def render(key: str) -> None:
                                             format_func=lambda o, s=s: s["labels"].get(o, o), help=s["description"],
                                             key=f"{p}set_{s['key']}_{V}", disabled=len(opts) == 1)
 
+    theme.section(1, "Project details", "Name, location and notes are stored with the analysis")
+    sec_no = 1
     c = st.columns(3)
     form["name"] = c[0].text_input("Name", form.get("name") or "", key=f"{p}name_{V}")
     form["location"] = c[1].text_input("Location", form.get("location") or "", key=f"{p}loc_{V}")
@@ -111,7 +116,8 @@ def render(key: str) -> None:
             continue
         if f.section != section:
             section = f.section
-            st.subheader(section)
+            sec_no += 1
+            theme.section(sec_no, section)
             cols, n = st.columns(4), 0
         label = f.label + (f" ({f.unit})" if f.unit and f.kind not in ("classes", "shares") else "")
         wkey = f"{p}f_{f.key}_{V}"
@@ -142,8 +148,7 @@ def render(key: str) -> None:
             form[f.key] = val
     ss[p + "form"], ss[p + "policy"] = form, policy
 
-    st.divider()
-    st.subheader("Check and calculate")
+    theme.section(sec_no + 1, "Check and calculate", "Inputs are checked on every change")
     issues = F.check(sp, form, policy)
     n_err = sum(i.severity == "E" for i in issues)
     (st.error if n_err else st.warning if issues else st.success)(
@@ -175,16 +180,20 @@ def render(key: str) -> None:
     if view is None:
         return
     out = view["outputs"]
-    st.subheader("Result")
+    theme.section("★", "Result", f"{out['method']}")
     heads = [kv for kv in out["headline"] if not isinstance(kv[1], (dict, list))]
+    los = next((v for k, v in heads if k == "LOS"), None)
+    if any(k == "LOS" for k, _ in heads):
+        theme.los_banner(los, f"Level of Service · Chapter {sp.chapter}",
+                         out.get("name") or form.get("name") or "")
     mcols = st.columns(min(4, max(1, len(heads))))
     for i, (k, v) in enumerate(heads):
         mcols[i % len(mcols)].metric(k, "-" if v is None else (format(v, ".4g") if isinstance(v, float) else str(v)))
     st.caption(out.get("los_note", ""))
     for t in out["tables"]:
-        st.markdown(f"**{t['title']}**")
-        st.dataframe(pd.DataFrame([[_fmt(x) for x in r] for r in t["rows"]], columns=t["columns"]).astype(str),
-                     hide_index=True)
+        st.markdown(f"#### {t['title']}")
+        tdf = pd.DataFrame([[_fmt(x) for x in r] for r in t["rows"]], columns=t["columns"]).astype(str)
+        st.dataframe(theme.style_los_column(tdf), hide_index=True, width="stretch")
         if t.get("note"):
             st.caption(t["note"])
     st.caption("Settings used: " + "; ".join(f"{k} {v}" for k, v in out["settings_used"].items()))
@@ -203,7 +212,7 @@ def render(key: str) -> None:
         if not series:
             st.info("No chart for this analysis.")
         for c in series:
-            st.plotly_chart(figs[c["key"]], key=f"{p}chart_{c['key']}", width="stretch")
+            st.plotly_chart(theme.style_fig(figs[c["key"]]), key=f"{p}chart_{c['key']}", width="stretch")
             st.caption(c["caption"])
     with t3:
         aid = view["analysis_id"]

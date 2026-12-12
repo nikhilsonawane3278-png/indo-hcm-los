@@ -7,3 +7,8 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+.coverage
+htmlcov/
+exports/
+venv/
+.DS_Store

@@ -7,6 +7,7 @@ from typing import Any, Callable
 
 import streamlit as st
 
+from indo_hcm.app.components import theme
 from indo_hcm.services import settings_service as settings
 from indo_hcm.services import signalized_form as sf
 
@@ -214,7 +215,7 @@ def _reset_policy() -> None:
 
 
 def general_section(issues) -> None:
-    st.subheader("1. Intersection and analysis period")
+    theme.section(1, "Intersection and analysis period", "Cycle length, analysis period T and lost time L")
     hints = sf.manual_hints()
     c1, c2 = st.columns([2, 1])
     _default("f_name", "")
@@ -239,7 +240,7 @@ def general_section(issues) -> None:
 
 
 def phases_section(issues) -> None:
-    st.subheader("2. Signal phasing and timings")
+    theme.section(2, "Signal phasing and timings", "Green, amber and all-red per phase")
     _default("f_nphases", 4)
     st.number_input("Number of phases", min_value=1, max_value=MAX_PHASES, step=1, key="f_nphases")
     cols = st.columns(4)
@@ -265,7 +266,7 @@ def phases_section(issues) -> None:
 
 
 def approaches_section(issues) -> None:
-    st.subheader("3. Approaches: geometry, volumes, buses, initial surge and movement groups")
+    theme.section(3, "Approaches", "Geometry, volumes, buses, initial surge and movement groups")
     _default("f_napproaches", 4)
     st.number_input("Number of approaches", min_value=1, max_value=MAX_APPROACHES, step=1, key="f_napproaches")
     names = []
@@ -287,7 +288,7 @@ def approach_inputs(j: int, issues) -> None:
     policy = policy_from_state()
     hints = sf.manual_hints()
 
-    st.markdown("**Geometry**")
+    st.markdown("##### Geometry")
     c = st.columns(4)
     c[0].text_input("Approach id", key=p + "id")
     number(p + "width", "width", 7.0, min_value=0.0, step=0.5, container=c[1])
@@ -299,7 +300,7 @@ def approach_inputs(j: int, issues) -> None:
     for n, f in enumerate(("exclusive_left_lane", "exclusive_right_lane", "exclusive_right_phase")):
         c[n].checkbox(FLAG_LABELS[f], key=p + f)
 
-    st.markdown("**Traffic volumes**")
+    st.markdown("##### Traffic volumes")
     c = st.columns([1, 3])
     number(p + "phf", "phf", 0.9, min_value=0.0, step=0.01, fmt="%.2f", container=c[0])
     c[1].radio("Volume input", sf.VOLUME_MODES, key=p + "volume_mode", horizontal=True,
@@ -324,7 +325,7 @@ def approach_inputs(j: int, issues) -> None:
                                              key=f"{p}cls_{m}_{cl['key']}")
     st.caption("Peak flow uses Eq. 6.1 (v = V / PHF) unless S1 is changed in the settings panel.")
 
-    st.markdown("**Bus stoppage**")
+    st.markdown("##### Bus stoppage")
     c = st.columns(3)
     for n, f in enumerate(("bus_stop_within_75m", "bus_bay", "buses_hinder_discharge")):
         c[n].checkbox(FLAG_LABELS[f], key=p + f)
@@ -340,7 +341,7 @@ def approach_inputs(j: int, issues) -> None:
         else:
             c[1].caption(f"tb = {hints['tb']['value']} s ({hints['tb']['source']}); change with S11.")
 
-    st.markdown("**Initial surge**")
+    st.markdown("##### Initial surge")
     c = st.columns(4)
     for n, f in enumerate(("anticipation_effect", "flare_effect")):
         c[n].checkbox(FLAG_LABELS[f], key=p + f)
@@ -352,7 +353,7 @@ def approach_inputs(j: int, issues) -> None:
         number(p + "surge_ratio", "surge_ratio", None, min_value=0.0, step=0.05, container=c[3])
     issues_here(issues, f"approach {ss[p + 'id']}")
 
-    st.markdown("**Movement groups (Table 6.4)**")
+    st.markdown("##### Movement groups (Table 6.4)")
     a_form = {k: ss.get(p + k) for k in sf.APPROACH_FLAGS}
     suggestion = sf.suggest_groups(a_form)
     c = st.columns([3, 2])

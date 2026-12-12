@@ -9,7 +9,7 @@ if str(_SRC) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from indo_hcm.app.components import facility_page  # noqa: E402
+from indo_hcm.app.components import facility_page, theme  # noqa: E402
 
-st.set_page_config(page_title="Ch 3 Multilane Highways", layout="wide")
+theme.setup("Ch 3 Multilane Highways")
 facility_page.render("multilane")

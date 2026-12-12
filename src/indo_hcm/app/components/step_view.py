@@ -64,7 +64,7 @@ def render_step(s: dict[str, Any]) -> None:
 
 def show(steps: list[dict[str, Any]], key: str = "trace", service: Any = trace_service,
          id_help: str = "Checklist steps B1-B23 executed for this analysis.") -> None:
-    st.subheader("Step-by-step calculation")
+    st.markdown("#### Step-by-step calculation")
     if not steps:
         st.caption("No steps stored for this analysis.")
         return

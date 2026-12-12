@@ -46,6 +46,7 @@ Decision logs and validation tables: `docs/DECISIONS_ch02.md` ... `docs/DECISION
 python -m pip install -e ".[app]"        # Streamlit, Plotly, ReportLab, OpenPyXL, kaleido
 streamlit run src/indo_hcm/app/Home.py
 ```
+The look (colours, cards, LOS badges, chart styling) lives in `src/indo_hcm/app/components/theme.py` and `.streamlit/config.toml`.
 Then open http://localhost:8501 and choose a chapter from the home page. Saved analyses go to
 `data/indo_hcm.db` under the folder you start from; set `INDO_HCM_DB=/path/file.db` to use another file.
 
@@ -56,3 +57,12 @@ python -m pytest
 python -m pytest --cov=indo_hcm --cov-branch   # needs pytest-cov
 ```
 Engine, reference data and storage use the standard library only; the app and reports need Streamlit, Plotly, ReportLab, OpenPyXL and kaleido. Chart images in the PDF need kaleido plus a Chrome/Chromium browser (kaleido can fetch one: `python -c "import kaleido; kaleido.get_chrome_sync()"`); without them the PDF says so and keeps the tables. Python 3.11+.
+
+## Deploy online (Streamlit Community Cloud)
+1. Push this folder to a GitHub repository (keep it private: `docs/evidence` holds page images of the manual).
+2. On https://share.streamlit.io choose **Create app**, pick the repository and branch `main`.
+3. Main file path: `src/indo_hcm/app/Home.py`. Under **Advanced settings** choose Python 3.12.
+4. Deploy. `requirements.txt` installs the app; `.streamlit/config.toml` sets the theme.
+
+Saved analyses use SQLite on the server's disk, which Streamlit Cloud clears when the app restarts, and every
+visitor shares the same list. PDF chart images need kaleido and Chrome, so online PDFs keep the tables only.

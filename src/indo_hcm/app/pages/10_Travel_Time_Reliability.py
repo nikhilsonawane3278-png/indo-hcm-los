@@ -9,7 +9,9 @@ if str(_SRC) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from indo_hcm.app.components import facility_page, theme  # noqa: E402
+from indo_hcm.app.components.auth import require_login  # noqa: E402
+from indo_hcm.app.components import facility_page  # noqa: E402
 
-theme.setup("Ch 10 Travel Time Reliability")
+st.set_page_config(page_title="Ch 10 Travel Time Reliability", layout="wide")
+require_login()
 facility_page.render("reliability")

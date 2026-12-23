@@ -9,11 +9,13 @@ if str(_SRC) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from indo_hcm.app.components import charts, result_card, step_view, theme  # noqa: E402
+from indo_hcm.app.components.auth import require_login  # noqa: E402
+from indo_hcm.app.components import charts, result_card, step_view  # noqa: E402
 from indo_hcm.app.components import signalized_form as ui  # noqa: E402
 from indo_hcm.services import analysis_service, examples, history_service, report_service  # noqa: E402
 
-theme.setup("Ch 6 Signalized Intersections", "🚦")
+st.set_page_config(page_title="Ch 6 Signalized Intersections", layout="wide")
+require_login()
 ss = st.session_state
 ui.ensure_state()
 
@@ -57,7 +59,7 @@ def prepare_reports(analysis_id: int) -> None:
 
 
 def reports_panel(analysis_id) -> None:
-    st.markdown("#### PDF and Excel reports")
+    st.subheader("PDF and Excel reports")
     if analysis_id is None:
         st.caption("Reports are generated from the saved analysis only. Tick 'Save the analysis' and calculate "
                    "again to produce them.")
@@ -83,10 +85,9 @@ def reports_panel(analysis_id) -> None:
                f"{xlsx['export_id']}).")
 
 
-theme.hero("Indo-HCM 2017 · Chapter 6", "Chapter 6 only. Every value used comes from the manual's reference data "
-           "with its source; interpretations are listed in the settings panel.", icon="🚦",
-           chips=("Delay-based LOS (Table 6.7)", "Movement groups (Table 6.4)", "Settings S1-S12"))
 st.title("Chapter 6: Signalized Intersections")
+st.caption("Indo-HCM 2017, Chapter 6 only. Every value used comes from the manual's reference data with its "
+           "source; interpretations are listed in the settings panel.")
 
 with st.sidebar:
     st.header("Start from")
@@ -135,7 +136,8 @@ ui.general_section(issues)
 ui.phases_section(issues)
 ui.approaches_section(issues)
 
-theme.section(4, "Check and calculate", "Inputs are checked on every change")
+st.divider()
+st.subheader("4. Check and calculate")
 form = ui.form_from_state()
 checked = analysis_service.check(form, policy)
 if checked != issues and not ss.get("_recheck"):

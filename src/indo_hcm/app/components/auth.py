@@ -1,4 +1,4 @@
-"""ID and password login. Every page calls require_login() straight after st.set_page_config().
+"""ID and password login. Every page calls require_login() straight after theme.setup().
 
 The IDs and passwords live in Streamlit secrets, never in the code:
 
@@ -12,6 +12,8 @@ import time
 
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
+
+from indo_hcm.app.components import theme
 
 KEY = "auth_user"
 
@@ -43,14 +45,15 @@ def require_login() -> None:
             st.button("Log out", on_click=_log_out, key="auth_log_out")
         return
 
-    st.title("Indo-HCM 2017 LOS Calculator")
+    theme.hero("CSIR-CRRI · Indo-HCM 2017", "Log in to use the calculator.", icon="🔒")
+    st.title(theme.BRAND)
     if not users:
         st.error("Login is not set up yet. Add a [users] section with an ID and password to the app's secrets.")
         st.stop()
     with st.form("auth_login"):
         user_id = st.text_input("ID")
         password = st.text_input("Password", type="password")
-        submitted = st.form_submit_button("Log in")
+        submitted = st.form_submit_button("Log in", type="primary")
     if submitted:
         if _valid(users, user_id.strip(), password):
             st.session_state[KEY] = user_id.strip()
